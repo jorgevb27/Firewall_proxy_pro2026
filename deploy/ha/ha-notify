@@ -1,0 +1,42 @@
+#!/bin/sh
+# keepalived notify script for the fwpro VRRP sync group (installed as /usr/lib/fwpro/ha-notify).
+# keepalived calls it as: ha-notify GROUP fwpro <MASTER|BACKUP|FAULT|STOP> <priority>
+#
+# MASTER: inject the connections replicated from the peer into the kernel (conntrackd external
+# cache), so established sessions continue on this node; then resync and announce.
+# BACKUP/FAULT: shorten the kernel timers and ask the peer for a full resync.
+# The state is written to /run/fwpro/ha.state for fwpro-agent (dashboard, events).
+
+CONF=${FWPRO_CONNTRACKD_CONF:-/etc/conntrackd/conntrackd.conf}
+STATE_FILE=${FWPRO_HA_STATE_FILE:-/run/fwpro/ha.state}
+STATE=$3
+
+ct() {
+    if [ -s "$CONF" ] && command -v conntrackd >/dev/null 2>&1; then
+        conntrackd -C "$CONF" "$@" || logger -t fwpro-ha "conntrackd $* failed"
+    fi
+}
+
+case "$STATE" in
+    MASTER)
+        ct -c   # commit the external cache into the kernel
+        ct -f   # flush internal and external caches
+        ct -R   # resync the internal cache with the kernel table
+        ct -B   # bulk send to the peer
+        ;;
+    BACKUP)
+        ct -t   # shorten kernel timers of the entries this node was handling
+        ct -n   # request a resync from the peer
+        ;;
+    FAULT|STOP)
+        ct -t
+        ;;
+    *)
+        logger -t fwpro-ha "unknown state '$STATE'"
+        exit 1
+        ;;
+esac
+mkdir -p "$(dirname "$STATE_FILE")"
+echo "$STATE" > "$STATE_FILE"
+logger -t fwpro-ha "VRRP group fwpro is now $STATE"
+exit 0

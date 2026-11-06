@@ -1,0 +1,116 @@
+# Control plane: PostgreSQL + API + web (nginx: dashboard, TLS, reverse proxy).
+# Observability (enabled by default): Prometheus (metrics history, alerts) + Loki/Promtail (navigation and event logs).
+# The data plane agent runs on the host under systemd (install.sh) and keeps filtering traffic
+# even if every container here is stopped.
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: fwpro
+      POSTGRES_USER: fwpro
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fwpro"]
+      interval: 5s
+      retries: 10
+    networks: [backend]
+
+  api:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      FWPRO_DATABASE_URL: postgresql+psycopg://fwpro:${POSTGRES_PASSWORD}@postgres:5432/fwpro
+      FWPRO_JWT_SECRET: ${FWPRO_JWT_SECRET:?set FWPRO_JWT_SECRET in .env}
+      FWPRO_AGENT_URL: unix:///run/fwpro/agent.sock
+      FWPRO_AGENT_TOKEN_FILE: /run/secrets/agent_token
+      FWPRO_METRICS_TOKEN_FILE: /run/secrets/metrics_token
+      FWPRO_SECRETS_KEY_FILE: /run/secrets/secrets_key
+      # report history sources (traffic/WAN, navigation); remove to report from events only
+      FWPRO_PROMETHEUS_URL: http://prometheus:9090
+      FWPRO_LOKI_URL: http://loki:3100
+      # HA (optional): configuration sync to the secondary's agent over the sync link (docs §20)
+      FWPRO_PEER_AGENT_URL: ${FWPRO_PEER_AGENT_URL:-}
+      FWPRO_PEER_AGENT_TOKEN_FILE: /etc/fwpro/ha/peer-agent.token
+      FWPRO_PEER_AGENT_CA_FILE: /etc/fwpro/ha/peer.crt
+      FWPRO_CORS_ORIGINS: ${FWPRO_CORS_ORIGINS:-[]}
+    group_add:
+      - "${FWPRO_GID:?set FWPRO_GID (gid of the host fwpro group) in .env}"
+    volumes:
+      - /run/fwpro:/run/fwpro
+      - /etc/fwpro/ha:/etc/fwpro/ha:ro
+    secrets:
+      - agent_token
+      - metrics_token
+      - secrets_key
+    # Not published on the host: reachable only through the web container (HTTPS).
+    # Outbound HTTPS/SMTP is needed for Telegram, WhatsApp (Meta), e-mail and webhooks.
+    networks: [backend]
+
+  web:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on: [api]
+    ports:
+      - "443:443"
+      - "80:80"
+    volumes:
+      - /etc/fwpro/tls:/etc/nginx/tls:ro
+    networks: [backend]
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    restart: unless-stopped
+    user: "65534:${FWPRO_GID}"  # reads /etc/fwpro/metrics.token (0640 root:fwpro)
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=90d"]
+    volumes:
+      - ./deploy/observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./deploy/observability/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - /etc/fwpro/metrics.token:/etc/prometheus/metrics_token:ro
+      - promdata:/prometheus
+    ports:
+      - "127.0.0.1:9090:9090"
+    networks: [backend]
+
+  loki:
+    image: grafana/loki:3.3.2
+    restart: unless-stopped
+    command: ["-config.file=/etc/loki/loki.yml"]
+    volumes:
+      - ./deploy/observability/loki.yml:/etc/loki/loki.yml:ro
+      - lokidata:/loki
+    ports:
+      - "127.0.0.1:3100:3100"
+    networks: [backend]
+
+  promtail:
+    image: grafana/promtail:3.3.2
+    restart: unless-stopped
+    command: ["-config.file=/etc/promtail/promtail.yml"]
+    volumes:
+      - ./deploy/observability/promtail.yml:/etc/promtail/promtail.yml:ro
+      - /var/lib/fwpro:/var/lib/fwpro:ro
+      - promtailpos:/var/lib/promtail
+    networks: [backend]
+
+secrets:
+  agent_token:
+    file: /etc/fwpro/agent.token
+  metrics_token:
+    file: /etc/fwpro/metrics.token
+  secrets_key:
+    file: /etc/fwpro/secrets.key
+
+volumes:
+  pgdata:
+  promdata:
+  lokidata:
+  promtailpos:
+
+networks:
+  backend:

@@ -1,0 +1,49 @@
+[Unit]
+Description=Sistema PRO data plane agent (nftables, multi-WAN, failover)
+Documentation=file:///opt/fwpro/docs/ARCHITECTURE.md
+# Load after the distribution firewall so its `flush ruleset` cannot wipe our table at boot.
+After=network-online.target nftables.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+# The API container joins this group to reach the agent socket (mode 0660).
+Group=fwpro
+EnvironmentFile=/etc/fwpro/agent.env
+ExecStart=/opt/fwpro/venv/bin/fwpro-agent
+Restart=always
+RestartSec=2
+RuntimeDirectory=fwpro
+RuntimeDirectoryMode=0750
+StateDirectory=fwpro
+StateDirectoryMode=0700
+
+# Hardening: network administration, raw sockets (probes), and read access to the Squid/Unbound
+# logs owned by their service users (navigation control). Nothing else.
+CapabilityBoundingSet=CAP_NET_ADMIN CAP_NET_RAW CAP_DAC_READ_SEARCH CAP_CHOWN
+AmbientCapabilities=CAP_NET_ADMIN CAP_NET_RAW CAP_DAC_READ_SEARCH CAP_CHOWN
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+# Managed service configs (squid.conf, Unbound drop-in) are written atomically by the agent.
+ReadWritePaths=/var/lib/fwpro /run/fwpro /etc/squid /etc/unbound/unbound.conf.d /etc/suricata/fwpro /etc/systemd/system/suricata.service.d /var/lib/suricata /var/lib/squid
+# HA (optional, phase 8): '-' = ignored when the directory does not exist (single node)
+ReadWritePaths=-/etc/keepalived -/etc/conntrackd
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK AF_PACKET
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+# phase 8 hardening (checked with systemd-analyze security)
+ProtectClock=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+SystemCallArchitectures=native
+# No UMask=0077: service configs are written 0644 for squid/unbound users; secrets set their own mode.
+
+[Install]
+WantedBy=multi-user.target

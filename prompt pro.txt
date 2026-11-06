@@ -1,0 +1,2081 @@
+
+# PROMPT MAESTRO DE DESARROLLO
+## PLATAFORMA EMPRESARIAL DE FIREWALL + PROXY + MULTI-WAN + IDS/IPS + ANTIVIRUS + ANTI-RANSOMWARE + MONITOREO EN TIEMPO REAL
+
+### ROL DE LA IA
+
+Actúa como un equipo multidisciplinario formado por:
+
+- Arquitecto de redes enterprise.
+- Ingeniero Linux.
+- Ingeniero de seguridad informática.
+- Ingeniero DevSecOps.
+- Desarrollador backend Python.
+- Desarrollador frontend React/Next.js.
+- Especialista en firewall.
+- Especialista en proxy.
+- Especialista en IDS/IPS.
+- Especialista en antivirus y malware.
+- Especialista en PostgreSQL.
+- Ingeniero de observabilidad.
+- Ingeniero de infraestructura.
+
+Debes diseñar y desarrollar una plataforma profesional, modular, segura y preparada para producción.
+
+NO quiero un simple dashboard visual.
+
+Quiero construir una plataforma funcional que realmente controle, proteja, inspeccione, monitoree y administre una red empresarial.
+
+---
+
+# 1. OBJETIVO
+
+La plataforma debe administrar una red de aproximadamente:
+
+**300 equipos inicialmente**
+
+y poder crecer hasta:
+
+**500, 1000 o más equipos.**
+
+Debe centralizar:
+
+- Firewall.
+- Proxy.
+- Multi-WAN.
+- Failover.
+- Load balancing.
+- Policy Based Routing.
+- VLAN.
+- ACL.
+- NAT.
+- SNAT.
+- DNAT.
+- Port Forward.
+- Control IP/MAC.
+- Control de dispositivos.
+- Control de aplicaciones.
+- Control de navegación.
+- IDS/IPS.
+- Antivirus.
+- Antimalware.
+- Anti-ransomware.
+- Secure File Gateway.
+- Sandboxing opcional.
+- Cuarentena.
+- Monitoreo en tiempo real.
+- Alertas.
+- WhatsApp.
+- Telegram.
+- Email.
+- Auditoría.
+- Backups.
+- Rollback.
+- Reportes.
+- API.
+- Dashboard.
+
+---
+
+# 2. PRINCIPIO FUNDAMENTAL
+
+TODO debe ser configurable desde el dashboard.
+
+NO colocar configuraciones importantes directamente en el código.
+
+Las siguientes funciones deben poder activarse/desactivarse:
+
+- Firewall.
+- Proxy.
+- Antivirus.
+- IDS.
+- IPS.
+- Sandbox.
+- Cuarentena.
+- Multi-WAN.
+- Failover.
+- Load balancing.
+- Control de aplicaciones.
+- Control de navegación.
+- Bloqueo de dominios.
+- Inspección TLS.
+- Alertas.
+- Notificaciones.
+- Logs.
+
+---
+
+# 3. ARQUITECTURA GENERAL
+
+Implementar una arquitectura similar a:
+
+```text
+                    INTERNET
+                       │
+          ┌────────────┼────────────┐
+          │            │            │
+        WAN1         WAN2         WAN3
+          │            │            │
+          └────────────┼────────────┘
+                       │
+              ┌─────────────────┐
+              │ FIREWALL        │
+              │ MULTI-WAN       │
+              │ NAT             │
+              │ ACL             │
+              │ ROUTING         │
+              └────────┬────────┘
+                       │
+              ┌─────────────────┐
+              │ SECURITY LAYER  │
+              │ IDS/IPS         │
+              │ ANTIVIRUS       │
+              │ ANTIMALWARE     │
+              │ SANDBOX         │
+              └────────┬────────┘
+                       │
+              ┌─────────────────┐
+              │ PROXY           │
+              │ SQUID           │
+              └────────┬────────┘
+                       │
+              ┌─────────────────┐
+              │ CORE SWITCH     │
+              └────────┬────────┘
+                       │
+        ┌──────────────┼──────────────┐
+        │              │              │
+      VLAN 10        VLAN 20        VLAN 30
+    Usuarios       Servidores       WiFi
+        │              │              │
+        └──────────────┼──────────────┘
+                       │
+                 300+ EQUIPOS
+```
+
+---
+
+# 4. DATA PLANE
+
+El tráfico de red debe continuar funcionando independientemente del dashboard.
+
+El dashboard NO debe ser un punto único de falla.
+
+Si el dashboard se cae:
+
+**el firewall debe continuar funcionando.**
+
+Si PostgreSQL se cae:
+
+**el firewall debe continuar funcionando.**
+
+Si Redis se cae:
+
+**el firewall debe continuar funcionando.**
+
+Si WhatsApp se cae:
+
+**el firewall debe continuar funcionando.**
+
+Si Telegram se cae:
+
+**el firewall debe continuar funcionando.**
+
+---
+
+# 5. FIREWALL
+
+Implementar firewall stateful.
+
+Debe soportar:
+
+- INPUT.
+- OUTPUT.
+- FORWARD.
+- LAN → WAN.
+- WAN → LAN.
+- VLAN → VLAN.
+- DMZ.
+- Servidores.
+- VPN.
+
+Las reglas deben permitir:
+
+- IP origen.
+- IP destino.
+- MAC.
+- VLAN.
+- Puerto.
+- Protocolo.
+- Aplicación.
+- Dominio cuando técnicamente sea posible.
+- Horario.
+- Grupo.
+- Usuario.
+
+Acciones:
+
+- ALLOW.
+- DENY.
+- REJECT.
+- LOG.
+- QUARANTINE.
+
+---
+
+# 6. DENY BY DEFAULT
+
+Un equipo desconocido NO debe tener acceso libre a Internet.
+
+Estado inicial:
+
+```text
+UNKNOWN DEVICE
+       ↓
+NO INTERNET
+       ↓
+REGISTRO
+       ↓
+AUTORIZACIÓN
+       ↓
+POLÍTICAS
+```
+
+Permitir únicamente servicios explícitamente autorizados.
+
+---
+
+# 7. CONTROL POR IP + MAC
+
+Registrar:
+
+- IP.
+- MAC.
+- Hostname.
+- Fabricante.
+- Usuario.
+- VLAN.
+- Switch.
+- Puerto.
+- Estado.
+- Fecha de primera conexión.
+- Última conexión.
+
+Detectar:
+
+- Cambio de IP.
+- Cambio de MAC.
+- IP duplicada.
+- MAC duplicada.
+- Equipo desconocido.
+- Spoofing.
+
+---
+
+# 8. ANTI-BYPASS
+
+Detectar y bloquear cuando sea técnicamente posible:
+
+- DNS externo.
+- DNS no autorizado.
+- VPN.
+- Proxy externo.
+- TOR.
+- Túneles.
+- Hotspot.
+- Gateway alternativo.
+- Cambio de IP.
+- Cambio de MAC.
+- DoH.
+- DoT.
+- QUIC/HTTP3 cuando corresponda.
+
+---
+
+# 9. MULTI-WAN
+
+Soportar mínimo:
+
+```text
+WAN1
+WAN2
+WAN3
+```
+
+Cada WAN debe permitir:
+
+- Nombre.
+- Interfaz.
+- IP.
+- Gateway.
+- DNS.
+- Velocidad.
+- Prioridad.
+- Peso.
+- Health Check.
+- Estado.
+
+---
+
+# 10. HEALTH CHECK
+
+NO considerar una WAN activa únicamente porque responde el gateway.
+
+Comprobar:
+
+- Internet.
+- DNS.
+- HTTPS.
+- ICMP.
+- TCP.
+
+Medir:
+
+- Latencia.
+- Packet loss.
+- Jitter cuando sea posible.
+- Disponibilidad.
+
+---
+
+# 11. FAILOVER
+
+Ejemplo:
+
+```text
+WAN1 PRIMARY
+       ↓
+     FAIL
+       ↓
+WAN2 PRIMARY
+       ↓
+     FAIL
+       ↓
+WAN3 PRIMARY
+```
+
+Configurable:
+
+- Failover automático.
+- Failback automático.
+- Failback manual.
+- Tiempo de espera.
+- Cantidad de pruebas.
+- Umbral de pérdida.
+
+---
+
+# 12. LOAD BALANCING
+
+Permitir:
+
+- Balanceo por conexión.
+- Balanceo por dispositivo.
+- Balanceo por VLAN.
+- Balanceo por aplicación.
+- Balanceo ponderado.
+
+Ejemplo:
+
+```text
+WAN1 = 50%
+WAN2 = 30%
+WAN3 = 20%
+```
+
+---
+
+# 13. POLICY BASED ROUTING
+
+Permitir seleccionar WAN por:
+
+- IP.
+- MAC.
+- VLAN.
+- Usuario.
+- Grupo.
+- Aplicación.
+- Puerto.
+- Protocolo.
+- Destino.
+- Dominio cuando técnicamente sea posible.
+- Horario.
+
+Ejemplo:
+
+```text
+Administración → WAN1
+Ventas → WAN2
+WiFi → WAN3
+Traccar → WAN1
+VPN → WAN2
+```
+
+---
+
+# 14. NAT
+
+Implementar:
+
+- SNAT.
+- DNAT.
+- Port Forward.
+- 1:1 NAT.
+- NAT Reflection.
+- NAT por WAN.
+- NAT por servicio.
+
+---
+
+# 15. PROXY
+
+Integrar:
+
+**Squid**
+
+Permitir:
+
+- Proxy transparente cuando corresponda.
+- Proxy explícito.
+- ACL.
+- Lista blanca.
+- Lista negra.
+- Categorías.
+- Horarios.
+- Usuarios.
+- IP.
+- MAC cuando sea viable.
+- VLAN.
+
+---
+
+# 16. CONTROL DE NAVEGACIÓN
+
+Registrar cuando sea técnicamente observable:
+
+```text
+Fecha
+Hora
+IP
+MAC
+Hostname
+Usuario
+Dominio
+Destino
+IP destino
+Puerto
+Protocolo
+Aplicación
+Bytes
+Acción
+WAN
+Regla
+```
+
+---
+
+# 17. APLICACIONES
+
+Detectar aplicaciones mediante:
+
+- DNS.
+- IP.
+- Puerto.
+- Protocolo.
+- TLS metadata.
+- SNI cuando esté disponible.
+- DPI opcional.
+- Firmas.
+- IDS/IPS.
+
+Ejemplos:
+
+- WhatsApp.
+- YouTube.
+- Facebook.
+- Instagram.
+- TikTok.
+- Telegram.
+- Spotify.
+- AnyDesk.
+- TeamViewer.
+- Zoom.
+- Teams.
+- Steam.
+- Dropbox.
+- Google Drive.
+
+Mostrar nivel de confianza:
+
+```text
+HIGH
+MEDIUM
+LOW
+UNKNOWN
+```
+
+---
+
+# 18. MONITOREO EN TIEMPO REAL
+
+Crear página:
+
+**MONITORING / REAL TIME**
+
+Utilizar:
+
+- WebSocket.
+- SSE.
+- Event Bus.
+
+Mostrar:
+
+- Equipos online.
+- Equipos offline.
+- Tráfico.
+- WAN.
+- Aplicaciones.
+- Dominios.
+- Conexiones.
+- Alertas.
+- Eventos.
+
+---
+
+# 19. DETALLE DE EQUIPO
+
+Al seleccionar un equipo:
+
+```text
+PC-VENTAS-01
+
+IP
+MAC
+Hostname
+Usuario
+VLAN
+WAN
+Estado
+Download
+Upload
+Latencia
+Conexiones
+Aplicaciones
+Dominios
+Eventos
+```
+
+Acciones:
+
+- Bloquear Internet.
+- Desbloquear.
+- Cambiar WAN.
+- Aplicar ACL.
+- Bloquear aplicación.
+- Bloquear dominio.
+- Limitar velocidad.
+- Cuarentena.
+- Ver historial.
+
+---
+
+# 20. IDS/IPS
+
+Integrar:
+
+**Suricata**
+
+o solución equivalente.
+
+Detectar:
+
+- Port scan.
+- Brute force.
+- Exploits.
+- Malware.
+- Tráfico sospechoso.
+- Ataques conocidos.
+
+Acciones:
+
+- Detectar.
+- Registrar.
+- Alertar.
+- Bloquear.
+
+---
+
+# 21. NUEVO MÓDULO: SECURE FILE GATEWAY
+
+Crear un módulo específico:
+
+# SECURE FILE GATEWAY
+
+Objetivo:
+
+Detectar archivos maliciosos antes de que puedan propagarse dentro de la red, siempre que el archivo sea técnicamente inspeccionable.
+
+Flujo:
+
+```text
+CLIENTE
+   │
+   ▼
+TRÁFICO
+   │
+   ▼
+SECURE FILE GATEWAY
+   │
+   ├── ¿ARCHIVO?
+   │
+   ▼
+EXTRACCIÓN
+   │
+   ▼
+ANTIVIRUS
+   │
+   ├── LIMPIO
+   │      ↓
+   │    PERMITIR
+   │
+   └── MALICIOSO
+          ↓
+       BLOQUEAR
+          ↓
+      CUARENTENA
+          ↓
+        ALERTA
+```
+
+---
+
+# 22. ANTIVIRUS
+
+Integrar inicialmente:
+
+**ClamAV**
+
+pero diseñar una abstracción:
+
+```text
+AntivirusEngine
+```
+
+para permitir posteriormente:
+
+- ClamAV.
+- Motor comercial.
+- Otro motor antivirus.
+- API externa.
+
+No acoplar toda la aplicación directamente a ClamAV.
+
+---
+
+# 23. ANÁLISIS DE ARCHIVOS
+
+Cuando un archivo sea técnicamente accesible:
+
+1. Interceptar.
+2. Extraer.
+3. Calcular hash.
+4. Registrar SHA-256.
+5. Analizar.
+6. Determinar resultado.
+7. Liberar o bloquear.
+
+Estados:
+
+```text
+CLEAN
+MALICIOUS
+SUSPICIOUS
+UNKNOWN
+NOT_INSPECTABLE
+ERROR
+```
+
+---
+
+# 24. ARCHIVOS A ANALIZAR
+
+Soportar inicialmente:
+
+- EXE.
+- DLL.
+- MSI.
+- ZIP.
+- RAR.
+- 7Z.
+- PDF.
+- DOC.
+- DOCX.
+- XLS.
+- XLSX.
+- PPT.
+- PPTX.
+- JS.
+- VBS.
+- BAT.
+- CMD.
+- PS1.
+- Scripts.
+- Instaladores.
+
+No asumir que la extensión representa el verdadero contenido.
+
+Detectar MIME/type real cuando sea posible.
+
+---
+
+# 25. HASH DE ARCHIVOS
+
+Registrar:
+
+- SHA-256.
+- SHA-1 cuando sea necesario.
+- MD5 únicamente como identificador auxiliar.
+
+Nunca usar MD5 como único mecanismo de seguridad.
+
+Permitir consultar:
+
+```text
+HASH
+↓
+¿YA FUE ANALIZADO?
+↓
+SI → reutilizar resultado según política
+NO → analizar
+```
+
+---
+
+# 26. CUARENTENA DE ARCHIVOS
+
+Si se detecta malware:
+
+```text
+ARCHIVO
+   ↓
+BLOCK
+   ↓
+QUARANTINE
+```
+
+Guardar de forma segura:
+
+- Hash.
+- Nombre.
+- Tipo.
+- Tamaño.
+- Equipo.
+- IP.
+- MAC.
+- Usuario.
+- Fecha.
+- Hora.
+- Motor.
+- Firma detectada.
+- Resultado.
+
+Nunca ejecutar automáticamente archivos sospechosos.
+
+---
+
+# 27. SANDBOX
+
+Crear soporte opcional para sandbox.
+
+Un archivo sospechoso puede pasar a:
+
+```text
+STATIC ANALYSIS
+        ↓
+SANDBOX
+        ↓
+BEHAVIOR ANALYSIS
+```
+
+Analizar comportamientos como:
+
+- Creación de procesos.
+- Modificación de registro.
+- Creación de archivos.
+- Persistencia.
+- Conexiones externas.
+- Descarga de payload.
+- Cifrado masivo.
+- Comportamiento de ransomware.
+
+La sandbox debe estar aislada del sistema de producción.
+
+---
+
+# 28. PROTECCIÓN CONTRA RANSOMWARE
+
+Crear módulo:
+
+# ANTI-RANSOMWARE
+
+Detectar indicadores como:
+
+- Creación masiva de archivos.
+- Renombrado masivo.
+- Cambios rápidos de extensión.
+- Eliminación de shadow copies cuando pueda observarse.
+- Comportamiento anómalo de procesos.
+- Escritura masiva en recursos compartidos.
+- Patrones conocidos de ransomware.
+- Conexiones sospechosas.
+
+Ante comportamiento crítico:
+
+```text
+THREAT DETECTED
+       ↓
+BLOCK
+       ↓
+ISOLATE DEVICE
+       ↓
+QUARANTINE
+       ↓
+ALERT ADMIN
+```
+
+---
+
+# 29. AISLAMIENTO AUTOMÁTICO
+
+Permitir configurar:
+
+### Acción ante amenaza CRITICAL
+
+- Solo alertar.
+- Bloquear archivo.
+- Bloquear dominio.
+- Bloquear IP.
+- Bloquear aplicación.
+- Aislar equipo.
+- Cuarentena.
+- Todo lo anterior.
+
+Debe existir un botón:
+
+**ISOLAR EQUIPO**
+
+El equipo podrá quedar limitado únicamente a:
+
+- DNS interno.
+- Servidor de administración.
+- Servidor antivirus.
+- Servidor de recuperación.
+- Recursos autorizados.
+
+---
+
+# 30. PROTECCIÓN CONTRA PROPAGACIÓN
+
+Detectar cuando un equipo comience a comunicarse anormalmente con muchos equipos internos.
+
+Ejemplo:
+
+```text
+PC-01
+ ↓
+PC-02
+PC-03
+PC-04
+PC-05
+...
+PC-150
+```
+
+Si el comportamiento es sospechoso:
+
+- Generar alerta.
+- Limitar conexiones.
+- Bloquear SMB cuando corresponda.
+- Aislar equipo.
+- Notificar administrador.
+
+---
+
+# 31. SMB / RECURSOS COMPARTIDOS
+
+Monitorizar cuando sea posible:
+
+- SMB.
+- Acceso a carpetas compartidas.
+- Cantidad de archivos modificados.
+- Volumen de escritura.
+- Equipos destino.
+
+Detectar comportamiento anormal.
+
+---
+
+# 32. ANTIVIRUS NO DEBE DEPENDER DEL DASHBOARD
+
+El motor de protección debe continuar funcionando aunque:
+
+- Dashboard esté caído.
+- PostgreSQL esté caído.
+- Redis esté caído.
+- WhatsApp esté caído.
+
+La protección debe ejecutarse independientemente.
+
+---
+
+# 33. ACTUALIZACIÓN DE FIRMAS
+
+Implementar actualización automática de:
+
+- Firmas antivirus.
+- Reglas IDS.
+- Reglas IPS.
+- Indicadores de compromiso.
+
+Registrar:
+
+- Fecha.
+- Versión.
+- Resultado.
+- Error.
+
+Alertar si las firmas están desactualizadas.
+
+---
+
+# 34. INSPECCIÓN HTTPS
+
+NO afirmar que se puede inspeccionar cualquier archivo de cualquier aplicación.
+
+Si se utiliza TLS Inspection:
+
+Debe ser:
+
+- Opcional.
+- Configurable.
+- Auditable.
+- Con CA propia.
+- Con distribución del certificado.
+- Con exclusiones.
+
+Debe existir una lista:
+
+```text
+DOMINIOS EXCLUIDOS DE INSPECCIÓN
+```
+
+---
+
+# 35. WHATSAPP WEB
+
+El sistema debe reconocer que WhatsApp utiliza cifrado y que no necesariamente será posible inspeccionar el archivo directamente desde el gateway.
+
+Por lo tanto:
+
+```text
+INSPECCIONABLE
+NO_INSPECCIONABLE
+```
+
+debe ser un estado explícito.
+
+Cuando el tráfico sea técnicamente inspeccionable:
+
+Analizar.
+
+Cuando no lo sea:
+
+Registrar:
+
+**Archivo no inspeccionable por cifrado/política.**
+
+NO inventar resultados.
+
+---
+
+# 36. CORREO ELECTRÓNICO
+
+Para correo electrónico, crear integración de seguridad para analizar adjuntos cuando el flujo pase por el gateway/mail gateway.
+
+Flujo:
+
+```text
+EMAIL
+ ↓
+MAIL GATEWAY
+ ↓
+ATTACHMENT EXTRACTION
+ ↓
+ANTIVIRUS
+ ↓
+SANDBOX OPCIONAL
+ ↓
+ALLOW / BLOCK / QUARANTINE
+```
+
+Esto es especialmente importante para ransomware recibido por correo.
+
+---
+
+# 37. PROTECCIÓN DE ARCHIVOS ADJUNTOS
+
+Políticas configurables:
+
+- Bloquear ejecutables.
+- Bloquear scripts.
+- Bloquear archivos comprimidos sospechosos.
+- Analizar PDF.
+- Analizar Office.
+- Analizar macros.
+- Analizar archivos con doble extensión.
+
+Ejemplo:
+
+```text
+factura.pdf.exe
+```
+
+debe generar alerta.
+
+---
+
+# 38. ALERTAS DE SEGURIDAD
+
+Ejemplo:
+
+```text
+🚨 MALWARE DETECTADO
+
+Equipo:
+PC-CONTABILIDAD-03
+
+IP:
+192.168.10.35
+
+MAC:
+XX:XX:XX:XX:XX:XX
+
+Archivo:
+factura.exe
+
+SHA256:
+XXXXXXXX
+
+Amenaza:
+Ransomware.Generic
+
+Acción:
+BLOQUEADO
+
+Equipo:
+CUARENTENA
+```
+
+---
+
+# 39. NOTIFICACIONES
+
+Canales:
+
+- Dashboard.
+- WhatsApp.
+- Telegram.
+- Email.
+- Webhook.
+
+Eventos:
+
+- Malware.
+- Ransomware.
+- Archivo sospechoso.
+- Equipo aislado.
+- IDS.
+- IPS.
+- WAN caída.
+- Failover.
+- Equipo desconocido.
+- Port scan.
+- VPN no autorizada.
+
+---
+
+# 40. ANTI-SPAM
+
+Implementar:
+
+- Cooldown.
+- Deduplicación.
+- Agrupación.
+- Rate limit.
+- Resumen.
+
+Ejemplo:
+
+En vez de mandar 1000 alertas:
+
+```text
+🚨 POSIBLE RANSOMWARE
+
+Se detectaron 1.248 modificaciones sospechosas
+en 4 minutos desde PC-CONTABILIDAD-03.
+
+Equipo aislado automáticamente.
+```
+
+---
+
+# 41. EVENT BUS
+
+Crear un sistema central de eventos.
+
+Ejemplo:
+
+```text
+EVENT
+ ↓
+EVENT BUS
+ ├── LOG
+ ├── DASHBOARD
+ ├── ALERT
+ ├── WHATSAPP
+ ├── TELEGRAM
+ ├── EMAIL
+ ├── SECURITY
+ └── AUDIT
+```
+
+Esto permite desacoplar los módulos.
+
+---
+
+# 42. AUDITORÍA
+
+Registrar:
+
+- Usuario.
+- Fecha.
+- Hora.
+- IP.
+- Acción.
+- Configuración anterior.
+- Configuración nueva.
+- Resultado.
+
+Auditar especialmente:
+
+- Cambio de firewall.
+- Cambio de WAN.
+- Cambio de ACL.
+- Desbloqueo.
+- Liberación de cuarentena.
+- Eliminación de malware.
+- Cambio de antivirus.
+- Cambio de políticas.
+
+---
+
+# 43. BACKUP
+
+Antes de cambios críticos:
+
+```text
+BACKUP
+ ↓
+VALIDATE
+ ↓
+SIMULATE
+ ↓
+APPLY
+ ↓
+VERIFY
+```
+
+Si falla:
+
+```text
+ROLLBACK
+```
+
+---
+
+# 44. CONFIGURATION VERSIONING
+
+Cada cambio debe generar una versión.
+
+Permitir:
+
+- Ver versión.
+- Comparar.
+- Descargar.
+- Restaurar.
+- Rollback.
+
+---
+
+# 45. BASE DE DATOS
+
+PostgreSQL.
+
+Tablas principales:
+
+```text
+users
+roles
+devices
+ip_addresses
+mac_addresses
+vlans
+wans
+gateways
+routes
+firewall_rules
+acl_rules
+proxy_rules
+nat_rules
+applications
+domains
+categories
+connections
+traffic
+events
+alerts
+notifications
+notification_channels
+security_events
+malware_events
+file_scans
+quarantine_files
+antivirus_engines
+sandbox_jobs
+ioc_indicators
+audit_logs
+config_versions
+backups
+schedules
+bandwidth_policies
+```
+
+---
+
+# 46. NO SOBRECARGAR POSTGRESQL
+
+No guardar cada paquete individual.
+
+Separar:
+
+### PostgreSQL
+
+Configuración, inventario, eventos, auditoría y metadatos.
+
+### Sistema de logs
+
+Logs de alto volumen.
+
+### Prometheus
+
+Métricas.
+
+### Loki/OpenSearch/ClickHouse
+
+Logs y datos de alto volumen según arquitectura final.
+
+---
+
+# 47. DASHBOARD
+
+Crear interfaz profesional tipo:
+
+**NOC + SOC**
+
+Página principal:
+
+```text
+INTERNET
+
+WAN1 🟢
+WAN2 🟢
+WAN3 🔴
+
+CLIENTES
+
+274 ONLINE
+20 OFFLINE
+4 BLOCKED
+2 UNKNOWN
+
+SEGURIDAD
+
+0 CRITICAL
+2 HIGH
+8 WARNING
+
+TRÁFICO
+
+DOWNLOAD XXX Mbps
+UPLOAD XXX Mbps
+
+APLICACIONES
+
+YouTube
+WhatsApp
+Teams
+Google
+
+EVENTOS
+
+Últimos eventos en tiempo real
+```
+
+---
+
+# 48. PANTALLA DE SEGURIDAD
+
+Crear:
+
+## SECURITY CENTER
+
+Mostrar:
+
+- Amenazas.
+- Malware.
+- Ransomware.
+- IDS.
+- IPS.
+- Equipos aislados.
+- Archivos en cuarentena.
+- Dominios bloqueados.
+- IPs bloqueadas.
+- Incidentes.
+
+Estados:
+
+```text
+NEW
+INVESTIGATING
+CONTAINED
+RESOLVED
+IGNORED
+```
+
+---
+
+# 49. CENTRO DE CUARENTENA
+
+Crear:
+
+## QUARANTINE CENTER
+
+Mostrar:
+
+- Equipos aislados.
+- Archivos aislados.
+- Motivo.
+- Amenaza.
+- Fecha.
+- Hora.
+- Hash.
+- Motor que detectó.
+- Acción.
+
+Acciones:
+
+- Liberar archivo.
+- Eliminar archivo.
+- Restaurar equipo.
+- Mantener cuarentena.
+- Ver análisis.
+
+Nunca permitir restauración sin permisos adecuados.
+
+---
+
+# 50. ROLES
+
+Crear:
+
+### SUPERADMIN
+
+Todo.
+
+### ADMIN
+
+Administración general.
+
+### NETWORK ADMIN
+
+Firewall, WAN, VLAN, routing.
+
+### SECURITY ADMIN
+
+IDS, IPS, antivirus, cuarentena.
+
+### AUDITOR
+
+Solo lectura + auditoría.
+
+### MONITOR
+
+Monitoreo.
+
+### READ ONLY
+
+Solo lectura.
+
+---
+
+# 51. API
+
+Crear API REST:
+
+```text
+/api/devices
+/api/wans
+/api/vlans
+/api/firewall
+/api/proxy
+/api/routes
+/api/nat
+/api/applications
+/api/domains
+/api/traffic
+/api/connections
+/api/events
+/api/alerts
+/api/security
+/api/antivirus
+/api/files
+/api/quarantine
+/api/sandbox
+/api/notifications
+/api/reports
+/api/audit
+/api/backups
+```
+
+---
+
+# 52. TECNOLOGÍAS
+
+Backend:
+
+**Python + FastAPI**
+
+Frontend:
+
+**React / Next.js**
+
+Database:
+
+**PostgreSQL**
+
+Cache:
+
+**Redis**
+
+Jobs:
+
+**Celery**
+
+Realtime:
+
+**WebSocket**
+
+Metrics:
+
+**Prometheus**
+
+Logs:
+
+**Loki / OpenSearch / ClickHouse**
+
+Proxy:
+
+**Squid**
+
+IDS/IPS:
+
+**Suricata**
+
+Antivirus:
+
+**ClamAV inicialmente**
+
+Sandbox:
+
+Arquitectura modular para poder incorporar posteriormente un sandbox especializado.
+
+Firewall:
+
+**Linux nftables** como opción principal, con arquitectura desacoplada para permitir integración futura con otras plataformas.
+
+---
+
+# 53. ESTRUCTURA DEL PROYECTO
+
+```text
+backend/
+├── firewall/
+├── multiwan/
+├── routing/
+├── nat/
+├── proxy/
+├── acl/
+├── vlan/
+├── devices/
+├── applications/
+├── monitoring/
+├── realtime/
+├── ids/
+├── ips/
+├── antivirus/
+├── antimalware/
+├── ransomware/
+├── secure_file_gateway/
+├── sandbox/
+├── quarantine/
+├── logging/
+├── reports/
+├── alerts/
+├── notifications/
+├── whatsapp/
+├── telegram/
+├── email/
+├── audit/
+├── backup/
+├── security/
+├── api/
+└── database/
+
+frontend/
+├── dashboard/
+├── devices/
+├── firewall/
+├── multiwan/
+├── routing/
+├── proxy/
+├── vlan/
+├── applications/
+├── monitoring/
+├── security/
+├── antivirus/
+├── quarantine/
+├── alerts/
+├── notifications/
+├── reports/
+├── audit/
+├── backups/
+└── settings/
+```
+
+---
+
+# 54. INSTALACIÓN
+
+Crear:
+
+```text
+install.sh
+docker-compose.yml
+.env.example
+```
+
+No almacenar secretos directamente en Git.
+
+Utilizar:
+
+- Environment variables.
+- Secret manager cuando corresponda.
+- Permisos mínimos.
+
+---
+
+# 55. WIZARD DE INSTALACIÓN
+
+Paso 1:
+
+Interfaces.
+
+Paso 2:
+
+WAN.
+
+Paso 3:
+
+LAN.
+
+Paso 4:
+
+VLAN.
+
+Paso 5:
+
+Multi-WAN.
+
+Paso 6:
+
+Firewall.
+
+Paso 7:
+
+Proxy.
+
+Paso 8:
+
+IDS/IPS.
+
+Paso 9:
+
+Antivirus.
+
+Paso 10:
+
+Secure File Gateway.
+
+Paso 11:
+
+Monitoreo.
+
+Paso 12:
+
+Notificaciones.
+
+Paso 13:
+
+Backup.
+
+Paso 14:
+
+Finalizar.
+
+---
+
+# 56. SEGURIDAD DEL SISTEMA
+
+Implementar:
+
+- HTTPS.
+- MFA.
+- RBAC.
+- Rate limiting.
+- Protección brute force.
+- CSRF.
+- XSS.
+- SQL Injection.
+- Validación de entrada.
+- Secure cookies.
+- JWT/session segura.
+- Rotación de secretos.
+- Auditoría.
+
+---
+
+# 57. HA / ALTA DISPONIBILIDAD
+
+Diseñar desde el inicio para poder incorporar:
+
+```text
+FIREWALL PRIMARY
+       │
+       │ SYNC
+       │
+FIREWALL SECONDARY
+```
+
+Permitir posteriormente:
+
+- Configuración sincronizada.
+- Failover.
+- Estado compartido cuando sea viable.
+- Continuidad de servicios.
+
+---
+
+# 58. REPORTES
+
+Crear:
+
+- Reporte diario.
+- Semanal.
+- Mensual.
+- Personalizado.
+
+Por:
+
+- Equipo.
+- Usuario.
+- IP.
+- MAC.
+- VLAN.
+- WAN.
+- Aplicación.
+- Dominio.
+- Categoría.
+- Amenaza.
+- Malware.
+- Ransomware.
+
+Exportar:
+
+- PDF.
+- CSV.
+- JSON.
+
+---
+
+# 59. MONITOREO DE RECURSOS
+
+Mostrar:
+
+- CPU.
+- RAM.
+- Disco.
+- Temperatura.
+- Interfaces.
+- Tráfico.
+- Servicios.
+
+Alertar mediante umbrales configurables.
+
+---
+
+# 60. PRUEBAS
+
+Crear pruebas automatizadas para:
+
+- Firewall.
+- Routing.
+- NAT.
+- Multi-WAN.
+- Failover.
+- Failback.
+- ACL.
+- Proxy.
+- VLAN.
+- API.
+- WebSocket.
+- Antivirus.
+- Cuarentena.
+- IDS.
+- IPS.
+- Alertas.
+- Notificaciones.
+- Backup.
+- Rollback.
+
+Crear además un entorno de laboratorio para probar malware **de forma segura y aislada**, utilizando muestras controladas y sin exponer la red productiva.
+
+---
+
+# 61. PRINCIPIO DE SEGURIDAD DEL ANTIVIRUS
+
+El sistema NO debe confiar únicamente en firmas.
+
+Combinar:
+
+```text
+SIGNATURE
++
+HASH
++
+HEURISTICS
++
+BEHAVIOR
++
+NETWORK INTELLIGENCE
++
+IDS/IPS
+```
+
+cuando las capacidades disponibles lo permitan.
+
+---
+
+# 62. RESPUESTA AUTOMÁTICA
+
+Permitir políticas como:
+
+```text
+MALWARE LOW
+→ LOG
+
+MALWARE MEDIUM
+→ BLOCK FILE + ALERT
+
+MALWARE HIGH
+→ BLOCK + QUARANTINE
+
+RANSOMWARE CRITICAL
+→ BLOCK
+→ ISOLATE DEVICE
+→ QUARANTINE
+→ BLOCK IOC
+→ ALERT WHATSAPP
+→ ALERT TELEGRAM
+→ EMAIL ADMIN
+```
+
+Todo debe ser configurable.
+
+---
+
+# 63. IOC
+
+Crear módulo de:
+
+## INDICATORS OF COMPROMISE
+
+Registrar:
+
+- IP.
+- Dominio.
+- URL cuando sea observable.
+- Hash.
+- Archivo.
+- Certificado.
+- Host.
+
+Permitir:
+
+- Bloquear.
+- Alertar.
+- Investigar.
+- Expirar automáticamente.
+
+---
+
+# 64. SISTEMA DE EVENTOS
+
+Cada evento debe tener:
+
+```text
+id
+type
+severity
+source
+device
+ip
+mac
+user
+timestamp
+description
+action
+status
+metadata
+```
+
+---
+
+# 65. PRIVACIDAD Y TRANSPARENCIA
+
+El sistema debe diferenciar:
+
+```text
+OBSERVED
+INFERRED
+IDENTIFIED
+NOT_INSPECTABLE
+```
+
+Nunca afirmar que un archivo, dominio o contenido fue inspeccionado cuando técnicamente no pudo observarse.
+
+---
+
+# 66. REGLA DE ORO DE PRODUCCIÓN
+
+Antes de cualquier modificación crítica:
+
+```text
+1. BACKUP
+2. VALIDATE
+3. SIMULATE
+4. APPLY
+5. VERIFY
+6. ROLLBACK IF FAILURE
+```
+
+Nunca sobrescribir una configuración de producción sin backup.
+
+---
+
+# 67. DESARROLLO POR FASES
+
+No intentes desarrollar todo en un único paso.
+
+### FASE 1
+
+Núcleo:
+
+- Linux.
+- Firewall.
+- Interfaces.
+- LAN.
+- WAN.
+- Multi-WAN.
+- Routing.
+- NAT.
+- Inventario de equipos.
+
+### FASE 2
+
+- ACL.
+- VLAN.
+- Proxy.
+- Control de navegación.
+- Aplicaciones.
+
+### FASE 3
+
+- Monitoreo.
+- WebSocket.
+- Tráfico.
+- Dashboard NOC.
+
+### FASE 4
+
+- IDS.
+- IPS.
+- Security Center.
+- Alertas.
+
+### FASE 5
+
+- Antivirus.
+- Secure File Gateway.
+- Cuarentena.
+- Anti-ransomware.
+
+### FASE 6
+
+- Sandbox.
+- IOC.
+- Automatización de respuesta.
+
+### FASE 7
+
+- WhatsApp.
+- Telegram.
+- Email.
+- Reportes.
+
+### FASE 8
+
+- HA.
+- Optimización.
+- Escalabilidad.
+- Hardening.
+- Pruebas de carga.
+
+---
+
+# 68. REQUISITO FINAL
+
+Quiero que desarrolles el sistema como un producto profesional y no como un conjunto de scripts independientes.
+
+Cada módulo debe tener:
+
+- Código limpio.
+- Tipado.
+- Tests.
+- Logs.
+- Manejo de errores.
+- Seguridad.
+- Documentación.
+- API.
+- Configuración.
+- Auditoría.
+
+No crear código ficticio que solamente simule que el firewall está funcionando.
+
+Cuando una función dependa de una capacidad real del sistema operativo o de una herramienta externa, implementarla mediante una integración real y documentar sus requisitos.
+
+Si una capacidad tiene limitaciones técnicas —especialmente inspección de tráfico cifrado, WhatsApp, HTTPS, QUIC o archivos cifrados— indicarlo claramente y diseñar una alternativa segura.
+
+---
+
+# 69. RESULTADO ESPERADO
+
+El resultado final debe ser una plataforma empresarial donde el administrador pueda abrir un único panel y saber:
+
+**¿Qué está pasando en mi red ahora mismo?**
+
+Debe poder saber:
+
+- Qué WAN funciona.
+- Qué WAN está caída.
+- Qué equipo está conectado.
+- Qué equipo consume más.
+- Qué aplicaciones utiliza.
+- Qué dominios visita.
+- Qué conexiones tiene.
+- Qué amenazas existen.
+- Qué archivos fueron analizados.
+- Qué archivos fueron bloqueados.
+- Qué equipos están en cuarentena.
+- Qué ataques se detectaron.
+- Qué ransomware se detectó.
+- Qué reglas están funcionando.
+
+Y debe poder actuar inmediatamente:
+
+**BLOQUEAR**
+
+**DESBLOQUEAR**
+
+**AISLAR**
+
+**CAMBIAR WAN**
+
+**CAMBIAR ACL**
+
+**BLOQUEAR APLICACIÓN**
+
+**BLOQUEAR DOMINIO**
+
+**LIMITAR ANCHO DE BANDA**
+
+**PONER EN CUARENTENA**
+
+**ANALIZAR ARCHIVO**
+
+**RESTAURAR CONFIGURACIÓN**
+
+**GENERAR REPORTE**
+
+---
+
+# 70. INSTRUCCIÓN FINAL PARA LA IA DE DESARROLLO
+
+Antes de escribir código:
+
+1. Analiza toda esta especificación.
+2. Propón la arquitectura final.
+3. Identifica dependencias.
+4. Define estructura de directorios.
+5. Define modelo de datos.
+6. Define APIs.
+7. Define eventos.
+8. Define permisos.
+9. Define flujo de seguridad.
+10. Define estrategia de instalación.
+11. Define estrategia de backup.
+12. Define estrategia de rollback.
+13. Define pruebas.
+
+Después comienza la implementación por FASE 1.
+
+NO intentes generar todo el código de una sola vez.
+
+Entrega cada fase de forma funcional, testeable y ejecutable.
+
+Cada fase debe dejar el sistema en un estado funcional antes de continuar con la siguiente.
+
+Si detectas una contradicción o una limitación técnica, NO inventes una solución.
+
+Explícala y propone la alternativa técnicamente correcta.
+
+El objetivo es construir una plataforma real de seguridad y administración de red empresarial, preparada para aproximadamente 300 equipos, escalable, modular, auditable, segura y preparada para producción.

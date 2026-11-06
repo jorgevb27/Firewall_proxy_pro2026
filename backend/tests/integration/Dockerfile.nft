@@ -1,0 +1,13 @@
+# Image used by the integration tests: a real kernel network namespace with nftables, iproute2
+# and conntrack, plus the real Squid (OpenSSL build), Unbound, Suricata, ClamAV and Samba, where the
+# real Applier and the rendered service configurations run without touching the host.
+# Suricata is not in Debian 12 stable: it comes from bookworm-backports (same as install.sh).
+FROM debian:bookworm-slim
+RUN echo "deb http://deb.debian.org/debian bookworm-backports main" > /etc/apt/sources.list.d/backports.list \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends nftables iproute2 iputils-ping conntrack python3 python3-pip \
+       squid-openssl unbound openssl ca-certificates clamav-daemon samba smbclient \
+       iperf3 keepalived conntrackd \
+    && apt-get install -y --no-install-recommends -t bookworm-backports suricata \
+    && rm -rf /var/lib/apt/lists/* \
+    && pip3 install --no-cache-dir --break-system-packages "pydantic>=2.6"

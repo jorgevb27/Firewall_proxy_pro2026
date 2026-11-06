@@ -1,0 +1,10 @@
+/** Static export: the dashboard is plain files served by nginx next to the API (same origin). */
+const nextConfig = {
+  output: "export",
+  trailingSlash: true,
+  images: { unoptimized: true },
+  reactStrictMode: true,
+  poweredByHeader: false,
+};
+
+export default nextConfig;

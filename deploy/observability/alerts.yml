@@ -1,0 +1,29 @@
+# Prometheus-side alerts complement the agent's own alerts: they also fire when the API or the
+# agent stop reporting, which the agent cannot report about itself.
+groups:
+  - name: fwpro
+    rules:
+      - alert: FwproLiveDataMissing
+        expr: fwpro_live_available == 0 or absent(fwpro_live_available)
+        for: 2m
+        labels: { severity: high }
+        annotations:
+          summary: "El agente del gateway no entrega datos en vivo"
+      - alert: FwproWanDown
+        expr: fwpro_wan_up == 0
+        for: 1m
+        labels: { severity: high }
+        annotations:
+          summary: "WAN {{ $labels.wan }} caída"
+      - alert: FwproServiceDown
+        expr: fwpro_service_up == 0
+        for: 2m
+        labels: { severity: high }
+        annotations:
+          summary: "Servicio {{ $labels.service }} inactivo"
+      - alert: FwproDiskHigh
+        expr: fwpro_disk_percent > 90
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "Disco del gateway al {{ $value }}%"

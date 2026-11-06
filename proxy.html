@@ -1,0 +1,934 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sistema PRO — Demo</title>
+<style>
+:root {
+  color-scheme: dark;
+  --page: #0b1220; --panel: #121b2e; --panel-2: #172238; --border: rgba(255,255,255,.08);
+  --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #8e95a5; --grid: #222d44; --axis: #34405a; --accent: #2f7bf5;
+  --series-1: #3987e5; --series-2: #d95926; --series-3: #199e70;
+  --good: #0ca30c; --warning: #fab219; --serious: #ec835a; --critical: #d03b3b; --radius: 10px;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--page); color: var(--text-primary); font-size: 14px; }
+button { font: inherit; cursor: pointer; }
+.tabular { font-variant-numeric: tabular-nums; }
+.shell { display: grid; grid-template-columns: 232px 1fr; min-height: 100vh; }
+.sidebar { background: #0e1626; border-right: 1px solid var(--border); padding: 14px 10px; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+.brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 18px; }
+.brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(135deg,#2f7bf5,#1c4fa8); display: grid; place-items: center; font-weight: 700; }
+.brand-name { font-weight: 700; font-size: 17px; } .brand-name span { color: var(--accent); }
+.brand-sub { font-size: 11px; color: var(--text-muted); }
+.nav-item { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 9px 12px; border-radius: 8px; color: var(--text-secondary); margin-bottom: 2px; }
+.nav-item:hover { background: var(--panel-2); color: var(--text-primary); }
+.nav-item.active { background: var(--accent); color: #fff; }
+.main { display: flex; flex-direction: column; min-width: 0; }
+.topbar { display: flex; align-items: center; gap: 16px; padding: 12px 20px; border-bottom: 1px solid var(--border); background: #0e1626; position: sticky; top: 0; z-index: 5; }
+.demo-flag { background: rgba(250,178,25,.12); border: 1px solid rgba(250,178,25,.4); color: var(--warning); padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.top-status { display: flex; align-items: center; gap: 8px; color: var(--text-secondary); font-size: 13px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.content { padding: 18px 20px 40px; display: grid; gap: 16px; }
+.panel { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; min-width: 0; }
+.panel h2 { font-size: 15px; font-weight: 600; margin: 0 0 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.grid { display: grid; gap: 16px; }
+.cols-4 { grid-template-columns: repeat(4, minmax(0,1fr)); } .cols-3 { grid-template-columns: repeat(3, minmax(0,1fr)); }
+.cols-2 { grid-template-columns: repeat(2, minmax(0,1fr)); } .cols-2-1 { grid-template-columns: 2fr 1fr; }
+@media (max-width: 1100px) { .cols-4, .cols-3 { grid-template-columns: repeat(2, minmax(0,1fr)); } .cols-2-1, .cols-2 { grid-template-columns: 1fr; } }
+@media (max-width: 720px) { .shell { grid-template-columns: 1fr; } .sidebar { position: static; height: auto; display: flex; flex-wrap: wrap; gap: 4px; } .brand { width: 100%; } .nav-item { width: auto; } .cols-4, .cols-3 { grid-template-columns: 1fr; } }
+.kpi .label { color: var(--text-muted); font-size: 12px; } .kpi .value { font-size: 28px; font-weight: 700; margin-top: 4px; } .kpi .sub { font-size: 12px; color: var(--text-secondary); margin-top: 4px; }
+.badge { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.badge.good { background: rgba(12,163,12,.16); color: #4fd14f; } .badge.warning { background: rgba(250,178,25,.16); color: var(--warning); }
+.badge.serious { background: rgba(236,131,90,.16); color: var(--serious); } .badge.critical { background: rgba(208,59,59,.2); color: #f07070; }
+.badge.neutral { background: var(--panel-2); color: var(--text-secondary); }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { text-align: left; color: var(--text-muted); font-weight: 500; padding: 6px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+td { padding: 7px 8px; border-bottom: 1px solid var(--border); color: var(--text-secondary); vertical-align: top; }
+td.primary { color: var(--text-primary); } th.num, td.num { text-align: right; }
+.table-wrap { overflow-x: auto; max-height: 520px; overflow-y: auto; }
+.btn { background: var(--panel-2); border: 1px solid var(--border); color: var(--text-primary); border-radius: 8px; padding: 7px 12px; }
+.btn:hover { border-color: var(--accent); } .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.danger { border-color: rgba(208,59,59,.6); color: #f07070; } .btn.small { padding: 3px 8px; font-size: 12px; }
+input, select { background: var(--panel-2); border: 1px solid var(--border); color: var(--text-primary); border-radius: 8px; padding: 7px 10px; font: inherit; }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.muted { color: var(--text-muted); } .small { font-size: 12px; }
+.field { display: grid; gap: 4px; font-size: 12px; color: var(--text-muted); }
+.trace { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.trace li { display: grid; grid-template-columns: 26px 1fr; gap: 8px; padding: 8px 10px; background: var(--panel-2); border-radius: 8px; border-left: 3px solid var(--axis); }
+.trace li.ok { border-left-color: var(--good); } .trace li.stop { border-left-color: var(--critical); } .trace li.skip { opacity: .65; }
+.verdict { padding: 14px 16px; border-radius: 10px; font-size: 16px; font-weight: 600; margin-top: 10px; }
+.verdict.allow { background: rgba(12,163,12,.12); border: 1px solid rgba(12,163,12,.4); }
+.verdict.deny { background: rgba(208,59,59,.12); border: 1px solid rgba(208,59,59,.45); }
+.blockpage { margin-top: 10px; background: #fff; color: #222; border-radius: 8px; padding: 16px; font-size: 13px; }
+.blockpage h3 { margin: 0 0 6px; color: #b42318; }
+.browser-error { margin-top: 10px; background: #202124; color: #e8eaed; border-radius: 8px; padding: 16px; font-size: 13px; }
+.chart { position: relative; } .chart svg { display: block; width: 100%; }
+.legend { display: flex; gap: 16px; font-size: 12px; color: var(--text-secondary); margin-bottom: 6px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.tooltip { position: absolute; pointer-events: none; background: #0b1220; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 12px; white-space: nowrap; z-index: 3; display: none; }
+.bar-row { display: grid; grid-template-columns: 140px 1fr 70px; gap: 10px; align-items: center; padding: 3px 0; font-size: 13px; }
+.bar-track { height: 10px; border-radius: 4px; background: var(--panel-2); position: relative; }
+.bar-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--series-1); }
+.toast-wrap { position: fixed; right: 16px; bottom: 16px; display: grid; gap: 8px; z-index: 50; max-width: 380px; }
+.toast { background: #0e1626; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 8px; padding: 10px 12px; font-size: 13px; box-shadow: 0 6px 18px rgba(0,0,0,.4); white-space: pre-line; }
+.toast.critical { border-left-color: var(--critical); } .toast.good { border-left-color: var(--good); }
+.node { border: 2px solid var(--border); border-radius: 12px; padding: 14px; background: var(--panel-2); transition: border-color .4s, opacity .4s; }
+.node.active { border-color: var(--good); } .node.down { border-color: var(--critical); opacity: .55; }
+.vip { display: inline-block; margin: 3px 4px 0 0; padding: 2px 8px; border-radius: 6px; background: rgba(47,123,245,.18); color: #9cc0ff; font-size: 12px; }
+.code { font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+.otp { font-size: 30px; letter-spacing: 6px; font-weight: 700; font-family: ui-monospace, Consolas, monospace; }
+.dropzone { border: 2px dashed var(--axis); border-radius: 10px; padding: 26px; text-align: center; color: var(--text-muted); }
+.dropzone.hover { border-color: var(--accent); color: var(--text-primary); }
+section[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <nav class="sidebar" aria-label="Navegación principal">
+    <div class="brand"><div class="brand-mark">⛨</div><div><div class="brand-name">Sistema <span>PRO</span></div><div class="brand-sub">Network Security &amp; Management</div></div></div>
+    <button class="nav-item active" data-view="dash">⌂&nbsp;&nbsp;Dashboard</button>
+    <button class="nav-item" data-view="proxy">◎&nbsp;&nbsp;Proxy y navegación</button>
+    <button class="nav-item" data-view="devices">▭&nbsp;&nbsp;Equipos</button>
+    <button class="nav-item" data-view="wan">⇆&nbsp;&nbsp;Multi-WAN</button>
+    <button class="nav-item" data-view="security">⛨&nbsp;&nbsp;Security Center</button>
+    <button class="nav-item" data-view="av">☣&nbsp;&nbsp;Antivirus y archivos</button>
+    <button class="nav-item" data-view="notif">✉&nbsp;&nbsp;Notificaciones</button>
+    <button class="nav-item" data-view="reports">▤&nbsp;&nbsp;Reportes</button>
+    <button class="nav-item" data-view="ha">⚙&nbsp;&nbsp;Sistema y HA</button>
+  </nav>
+  <div class="main">
+    <header class="topbar">
+      <span class="demo-flag" title="Este archivo no se conecta a ningún gateway">DEMO · datos simulados</span>
+      <span class="muted small" style="flex:1">Lógica de demostración que reproduce el comportamiento del sistema real (proxy, firewall, anti-spam, HA…)</span>
+      <span class="top-status"><span class="dot" id="live-dot" style="background:var(--good)"></span><span id="live-text">Sistema operativo</span></span>
+      <span class="top-status"><b style="color:var(--text-primary)">admin</b>&nbsp;·&nbsp;superadmin</span>
+    </header>
+    <main class="content">
+
+<!-- ======================================================== DASHBOARD -->
+<section id="v-dash">
+  <div class="grid cols-4">
+    <div class="panel kpi"><div class="label">Equipos online</div><div class="value tabular" id="k-online">—</div><div class="sub" id="k-online-sub"></div></div>
+    <div class="panel kpi"><div class="label">WAN activas</div><div class="value tabular" id="k-wan">—</div><div class="sub" id="k-wan-sub"></div></div>
+    <div class="panel kpi"><div class="label">Amenazas 24 h</div><div class="value tabular" id="k-threats">—</div><div class="sub" id="k-threats-sub"></div></div>
+    <div class="panel kpi"><div class="label">Antivirus</div><div class="value tabular" id="k-av">—</div><div class="sub" id="k-av-sub"></div></div>
+  </div>
+  <div class="grid cols-2-1" style="margin-top:16px">
+    <div class="panel"><h2>Tráfico LAN en tiempo real <span class="muted small">últimos 2 min · cada 2 s</span></h2>
+      <div class="legend"><span><i style="background:var(--series-1)"></i>Descarga</span><span><i style="background:var(--series-2)"></i>Subida</span></div>
+      <div class="chart" id="traffic-chart"></div></div>
+    <div class="panel"><h2>Aplicaciones (última hora)</h2><div id="apps-bars"></div></div>
+  </div>
+  <div class="grid cols-2" style="margin-top:16px">
+    <div class="panel"><h2>Estado de las WAN</h2><div id="dash-wans"></div></div>
+    <div class="panel"><h2>Eventos recientes</h2><div class="table-wrap" style="max-height:300px"><table><tbody id="dash-events"></tbody></table></div></div>
+  </div>
+</section>
+
+<!-- ======================================================== PROXY -->
+<section id="v-proxy" hidden>
+  <div class="grid cols-2-1">
+    <div class="panel">
+      <h2>Probador de navegación <span class="muted small">¿qué pasaría si este equipo abre esta dirección?</span></h2>
+      <div class="row">
+        <label class="field">Equipo<select id="t-dev" style="min-width:260px"></select></label>
+        <label class="field" style="flex:1;min-width:240px">Dirección<input id="t-url" value="https://www.facebook.com/" placeholder="https://sitio.com/ruta"></label>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <label class="field">Día<select id="t-day"><option value="1">Lunes</option><option value="2">Martes</option><option value="3">Miércoles</option><option value="4">Jueves</option><option value="5">Viernes</option><option value="6">Sábado</option><option value="0">Domingo</option></select></label>
+        <label class="field">Hora<input id="t-time" type="time" value="10:30"></label>
+        <label class="field">Inspección HTTPS<select id="t-tls"><option value="0">Desactivada (filtro por SNI)</option><option value="1">Activada (CA propia)</option></select></label>
+        <button class="btn primary" id="t-run" style="align-self:end">Probar</button>
+      </div>
+      <div class="row small muted" style="margin-top:8px">Ejemplos:
+        <button class="btn small" data-ex="https://www.youtube.com/watch?v=x">YouTube</button>
+        <button class="btn small" data-ex="https://intranet.empresa.com/">Intranet</button>
+        <button class="btn small" data-ex="http://evil.example/payload">Malware</button>
+        <button class="btn small" data-ex="https://evil-c2.example/">IOC C2</button>
+        <button class="btn small" data-ex="https://www.tiktok.com/">TikTok</button>
+        <button class="btn small" data-ex="http://blocked.test/">blocked.test</button>
+        <button class="btn small" data-ex="http://files.example/payload.exe">IOC URL</button>
+      </div>
+      <h2 style="margin-top:16px">Recorrido de la petición</h2>
+      <ol class="trace" id="t-trace"><li class="skip"><span>•</span><span class="muted">Pulsa «Probar».</span></li></ol>
+      <div id="t-verdict"></div>
+    </div>
+    <div class="panel">
+      <h2>Reglas del proxy <span class="muted small">la primera que coincide decide</span></h2>
+      <div id="rules"></div>
+      <h2 style="margin-top:14px">Nueva regla</h2>
+      <div class="grid" style="gap:8px">
+        <label class="field">Dominio (se aplica también a subdominios)<input id="nr-domain" placeholder="netflix.com"></label>
+        <div class="row">
+          <label class="field">Grupo<select id="nr-group"><option value="">Todos</option><option value="ventas">ventas</option><option value="gerencia">gerencia</option></select></label>
+          <label class="field">Horario<select id="nr-sched"><option value="">Siempre</option><option value="laboral">laboral (L-V 8-18)</option></select></label>
+          <label class="field">Acción<select id="nr-action"><option value="deny">Bloquear</option><option value="allow">Permitir</option></select></label>
+        </div>
+        <button class="btn" id="nr-add">Añadir regla</button>
+      </div>
+      <p class="muted small">Acción por defecto: <b>permitir</b>. Antes de las reglas actúan el firewall (equipos no autorizados o aislados), el DNS (listas globales) y los IOC.</p>
+    </div>
+  </div>
+  <div class="grid cols-2" style="margin-top:16px">
+    <div class="panel"><h2>Listas y categorías</h2><div id="lists"></div></div>
+    <div class="panel"><h2>Registro de navegación <span class="muted small">en vivo</span></h2>
+      <div class="table-wrap" style="max-height:360px"><table><thead><tr><th>Hora</th><th>Equipo</th><th>Dominio</th><th>App</th><th>Origen</th><th>Decisión</th></tr></thead><tbody id="navlog"></tbody></table></div></div>
+  </div>
+</section>
+
+<!-- ======================================================== DEVICES -->
+<section id="v-devices" hidden>
+  <div class="panel">
+    <h2>Equipos <span class="row"><input id="dev-q" placeholder="buscar IP, MAC, nombre, usuario…" style="min-width:260px"><select id="dev-st"><option value="">Todos</option><option value="authorized">Autorizados</option><option value="unknown">Desconocidos</option><option value="blocked">Bloqueados</option><option value="quarantined">Cuarentena</option></select></span></h2>
+    <div class="table-wrap"><table><thead><tr><th>Equipo</th><th>IP</th><th>MAC</th><th>Usuario</th><th>VLAN</th><th>Estado</th><th class="num">Descarga</th><th class="num">Subida</th><th>Límite</th><th></th></tr></thead><tbody id="dev-body"></tbody></table></div>
+    <p class="muted small" id="dev-count"></p>
+  </div>
+</section>
+
+<!-- ======================================================== WAN -->
+<section id="v-wan" hidden>
+  <div class="grid cols-3" id="wan-cards"></div>
+  <div class="panel" style="margin-top:16px">
+    <h2>Pruebas de failover</h2>
+    <div class="row">
+      <button class="btn danger" id="w-fail1">Simular caída de WAN principal</button>
+      <button class="btn danger" id="w-fail2">Simular caída de WAN secundaria</button>
+      <button class="btn" id="w-recover">Recuperar todas</button>
+      <label class="field">Modo<select id="w-mode"><option value="failover">Failover (prioridad)</option><option value="lb">Balanceo de carga</option></select></label>
+    </div>
+    <p class="muted small">Una WAN se marca caída tras 3 sondas fallidas (ping a 1.1.1.1 y 8.8.8.8 + DNS). Las conexiones abiertas por la WAN caída se cortan (cambia la IP pública); las nuevas salen por la siguiente. El failback espera 30 s de estabilidad.</p>
+  </div>
+</section>
+
+<!-- ======================================================== SECURITY -->
+<section id="v-security" hidden>
+  <div class="grid cols-2-1">
+    <div class="panel">
+      <h2>Simular ataques <span class="row"><span class="muted small">Respuesta automática:</span><select id="s-mode"><option value="simulate">Simulación</option><option value="enforce">Aplicar</option></select></span></h2>
+      <div class="row">
+        <button class="btn" data-attack="scan">Escaneo de puertos</button>
+        <button class="btn" data-attack="exploit">Exploit (Log4j)</button>
+        <button class="btn" data-attack="malware">Descarga de malware</button>
+        <button class="btn danger" data-attack="ransom">Ransomware (1.248 archivos)</button>
+        <button class="btn" data-attack="vpn">VPN no autorizada</button>
+      </div>
+      <p class="muted small">En «Simulación» se registra lo que haría (aislar, bloquear, añadir IOC) sin hacerlo. En «Aplicar», el equipo queda aislado: solo llega a los servidores permitidos y se cortan sus sesiones abiertas.</p>
+      <h2 style="margin-top:14px">Incidentes</h2>
+      <div class="table-wrap" style="max-height:380px"><table><thead><tr><th>Hora</th><th>Severidad</th><th>Tipo</th><th>Equipo</th><th>Descripción</th><th>Respuesta</th></tr></thead><tbody id="incidents"></tbody></table></div>
+    </div>
+    <div class="panel">
+      <h2>Equipos aislados</h2><div id="isolated"></div>
+      <h2 style="margin-top:14px">Playbook activo</h2>
+      <table><tbody>
+        <tr><td>Ransomware</td><td>aislar + bloquear IP remota + IOC</td></tr>
+        <tr><td>Malware</td><td>aislar + IOC del hash</td></tr>
+        <tr><td>IDS crítico</td><td>bloquear IP remota</td></tr>
+        <tr><td>Port scan / lateral</td><td>alertar</td></tr>
+        <tr><td>Archivo sospechoso</td><td>alertar</td></tr>
+      </tbody></table>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================== ANTIVIRUS -->
+<section id="v-av" hidden>
+  <div class="grid cols-2-1">
+    <div class="panel">
+      <h2>Analizar archivo <span class="muted small">el análisis se hace en tu navegador; el archivo no se sube a ningún sitio</span></h2>
+      <div class="dropzone" id="drop">Arrastra un archivo aquí o <label style="color:var(--accent);cursor:pointer">elígelo<input type="file" id="file" hidden></label></div>
+      <div id="scan-result" style="margin-top:12px"></div>
+      <p class="muted small">Comprobaciones reales (iguales que el analizador estático del gateway): SHA-256, tipo real por firma mágica, doble extensión, ejecutable disfrazado, PDF con JavaScript/Launch, documento Office con macros, hash de prueba EICAR. En el gateway se suma ClamAV y, opcionalmente, el sandbox.</p>
+    </div>
+    <div class="panel"><h2>Cuarentena</h2><div id="quarantine"></div></div>
+  </div>
+</section>
+
+<!-- ======================================================== NOTIFICATIONS -->
+<section id="v-notif" hidden>
+  <div class="grid cols-2-1">
+    <div class="panel">
+      <h2>Prueba anti-spam <span class="muted small">reloj acelerado: 1 s = 1 min</span></h2>
+      <div class="row">
+        <button class="btn danger" id="n-burst">Ráfaga: 1.248 eventos de ransomware en 4 min</button>
+        <button class="btn" id="n-many">40 equipos desconocidos (límite por hora)</button>
+        <button class="btn" id="n-escalate">Escalada: advertencia → crítico</button>
+      </div>
+      <div class="grid cols-3" style="margin-top:12px">
+        <div class="panel kpi"><div class="label">Eventos recibidos</div><div class="value tabular" id="n-in">0</div></div>
+        <div class="panel kpi"><div class="label">Mensajes enviados</div><div class="value tabular" id="n-out">0</div></div>
+        <div class="panel kpi"><div class="label">Retenidos (resumen/digest)</div><div class="value tabular" id="n-held">0</div></div>
+      </div>
+      <h2 style="margin-top:14px">Mensajes enviados a Telegram «SOC»</h2>
+      <div class="table-wrap" style="max-height:360px"><table><tbody id="n-msgs"></tbody></table></div>
+    </div>
+    <div class="panel">
+      <h2>Política</h2>
+      <table><tbody>
+        <tr><td>Cooldown por tipo + equipo</td><td class="tabular">10 min</td></tr>
+        <tr><td>Límite por canal</td><td class="tabular">30 / hora</td></tr>
+        <tr><td>Digest de lo retenido</td><td class="tabular">cada 15 min</td></tr>
+        <tr><td>Críticos saltan el límite</td><td>sí</td></tr>
+      </tbody></table>
+      <h2 style="margin-top:14px">Canales</h2>
+      <table><tbody>
+        <tr><td class="primary">SOC Telegram</td><td><span class="badge good">✓ Activo</span></td></tr>
+        <tr><td class="primary">Correo NOC</td><td><span class="badge good">✓ Activo</span></td></tr>
+        <tr><td class="primary">WhatsApp guardia</td><td><span class="badge warning">! Requiere plantilla</span></td></tr>
+      </tbody></table>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================== REPORTS -->
+<section id="v-reports" hidden>
+  <div class="panel">
+    <h2>Generar reporte <span class="row">
+      <select id="r-period"><option value="1">Diario</option><option value="7">Semanal</option><option value="30">Mensual</option></select>
+      <select id="r-sec"><option value="devices">Por equipo</option><option value="apps">Aplicaciones</option><option value="threats">Amenazas</option><option value="wans">Por WAN</option></select>
+      <button class="btn primary" id="r-gen">Generar</button>
+      <button class="btn" id="r-csv">CSV</button><button class="btn" id="r-json">JSON</button></span></h2>
+    <div id="r-chart"></div>
+    <div class="table-wrap" style="margin-top:10px"><table id="r-table"></table></div>
+  </div>
+</section>
+
+<!-- ======================================================== HA / SYSTEM -->
+<section id="v-ha" hidden>
+  <div class="panel">
+    <h2>Alta disponibilidad <span class="row"><button class="btn danger" id="ha-fail">Simular caída del primario</button><button class="btn" id="ha-back">Recuperar primario</button></span></h2>
+    <div class="grid cols-2">
+      <div class="node active" id="node-a"><b>Nodo PRIMARIO</b> <span id="na-badge" class="badge good">✓ Activo</span>
+        <div class="small muted" style="margin-top:6px">lan.10 192.168.10.2 · wan1 203.0.113.11 · ha0 10.255.255.1</div><div id="na-vips"></div></div>
+      <div class="node" id="node-b"><b>Nodo SECUNDARIO</b> <span id="nb-badge" class="badge neutral">• Pasivo</span>
+        <div class="small muted" style="margin-top:6px">lan.10 192.168.10.3 · wan1 203.0.113.12 · ha0 10.255.255.2</div><div id="nb-vips"></div></div>
+    </div>
+    <div class="grid cols-3" style="margin-top:12px">
+      <div class="panel kpi"><div class="label">Sesión TCP de prueba (idas y vueltas)</div><div class="value tabular" id="ha-rt">0</div><div class="sub" id="ha-rt-sub">misma conexión, sin reconectar</div></div>
+      <div class="panel kpi"><div class="label">Hueco máximo</div><div class="value tabular" id="ha-gap">0,0 s</div><div class="sub">medido en el kernel real: 3,5 s</div></div>
+      <div class="panel kpi"><div class="label">Sesiones replicadas (conntrackd)</div><div class="value tabular" id="ha-ct">1.843</div><div class="sub">tabla de conexiones en el secundario</div></div>
+    </div>
+    <p class="muted small">Datos de la prueba real del proyecto: el secundario tomó las IP virtuales en 2,9 s y la misma sesión TCP siguió funcionando; sin conntrackd, la sesión se corta.</p>
+  </div>
+  <div class="grid cols-2" style="margin-top:16px">
+    <div class="panel">
+      <h2>Verificación en dos pasos (TOTP real)</h2>
+      <p class="muted small">Código TOTP real (RFC 6238) calculado en tu navegador. Puedes añadir esta clave a Google Authenticator / Aegis y comparar.</p>
+      <div class="row"><span class="muted">Clave:</span><span class="code" id="mfa-secret"></span></div>
+      <div class="row" style="margin-top:10px"><span class="otp" id="mfa-code">——————</span><span class="muted small" id="mfa-left"></span></div>
+      <div class="row" style="margin-top:10px"><input id="mfa-in" placeholder="código de 6 dígitos" maxlength="6" style="width:160px"><button class="btn primary" id="mfa-check">Verificar</button><span id="mfa-res"></span></div>
+    </div>
+    <div class="panel">
+      <h2>Rendimiento medido (pruebas de carga)</h2>
+      <table><tbody>
+        <tr><td>Ruleset 4x (1.204 equipos, 1.005 reglas, 22.000 IOC)</td><td class="num tabular">carga en 0,1 s</td></tr>
+        <tr><td>Reenvío con el ruleset 4x</td><td class="num tabular">71–77 %</td></tr>
+        <tr><td>Límites de velocidad para 400 equipos</td><td class="num tabular">0,18 s</td></tr>
+        <tr><td>Unbound con 400.000 dominios</td><td class="num tabular">arranque 0,2 s</td></tr>
+        <tr><td>Ingesta de eventos</td><td class="num tabular">~10.000 / s</td></tr>
+        <tr><td>API con 25 clientes y 500.000 eventos</td><td class="num tabular">47 req/s</td></tr>
+      </tbody></table>
+    </div>
+  </div>
+</section>
+
+    </main>
+  </div>
+</div>
+<div class="toast-wrap" id="toasts"></div>
+
+<script>
+"use strict";
+// ============================================================ utilities
+let seed = 7;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const pick = (a) => a[Math.floor(rnd() * a.length)];
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const nf = new Intl.NumberFormat("es-ES");
+const hhmmss = (d = new Date()) => d.toLocaleTimeString("es-ES");
+const fmtBps = (b) => b >= 1e9 ? (b / 1e9).toFixed(2) + " Gb/s" : b >= 1e6 ? (b / 1e6).toFixed(1) + " Mb/s" : (b / 1e3).toFixed(0) + " kb/s";
+const fmtBytes = (b) => b >= 1e9 ? (b / 1e9).toFixed(1) + " GB" : (b / 1e6).toFixed(0) + " MB";
+const SEV = { critical: ["critical", "✕", "Crítica"], high: ["serious", "!", "Alta"], warning: ["warning", "!", "Advertencia"], info: ["neutral", "•", "Info"] };
+const badge = (cls, icon, label) => `<span class="badge ${cls}">${icon} ${esc(label)}</span>`;
+const sevBadge = (s) => badge(...SEV[s]);
+function toast(text, cls = "") {
+  const t = document.createElement("div");
+  t.className = "toast " + cls; t.textContent = text; $("toasts").prepend(t);
+  setTimeout(() => t.remove(), 6000);
+}
+
+// ============================================================ data model (mirrors DesiredState)
+const LANS = [
+  { name: "usuarios", vlan: 10, net: "192.168.10", gw: "192.168.10.1" },
+  { name: "servidores", vlan: 20, net: "192.168.20", gw: "192.168.20.1" },
+  { name: "wifi", vlan: 30, net: "192.168.30", gw: "192.168.30.1" },
+];
+const NAMES = ["PC-VENTAS", "PC-CONT", "PC-RRHH", "PC-ADMIN", "PC-GERENCIA"];
+const USERS = ["maria", "juan", "lucia", "pedro", "ana", "carlos", "sofia", "diego", "elena", "pablo"];
+const devices = [];
+for (let i = 0; i < 300; i++) {
+  const lan = i < 200 ? LANS[0] : i < 230 ? LANS[1] : LANS[2];
+  const host = i < 200 ? 20 + i : i < 230 ? 10 + (i - 200) : 10 + (i - 230);
+  const ip = `${lan.net}.${host}`;
+  const st = i % 97 === 5 ? "blocked" : i % 61 === 9 ? "quarantined" : lan.vlan === 30 && i % 9 === 0 ? "unknown" : "authorized";
+  devices.push({
+    id: i + 1, ip, mac: `aa:bb:cc:${(i >> 8).toString(16).padStart(2, "0")}:${(i & 255).toString(16).padStart(2, "0")}:${(i * 7 & 255).toString(16).padStart(2, "0")}`,
+    host: lan.vlan === 20 ? `SRV-${String(host).padStart(2, "0")}` : lan.vlan === 30 ? `WIFI-${host}` : `${host >= 64 && host <= 127 ? "PC-VENTAS" : host >= 128 && host <= 143 ? "PC-GERENCIA" : NAMES[i % 5 === 0 || i % 5 === 4 ? 1 : i % 5]}-${String(host).padStart(2, "0")}`,
+    user: lan.vlan === 10 ? USERS[i % USERS.length] : "", vlan: lan.vlan, status: st, online: rnd() > 0.18,
+    down: 0, up: 0, limit: null, isolated: false,
+  });
+}
+const inNet = (ip, prefix, lo, hi) => ip.startsWith(prefix + ".") && (+ip.split(".")[3] >= lo) && (+ip.split(".")[3] <= hi);
+const GROUPS = { ventas: (ip) => inNet(ip, "192.168.10", 64, 127), gerencia: (ip) => inNet(ip, "192.168.10", 128, 143) };
+const SCHEDULES = { laboral: { days: [1, 2, 3, 4, 5], start: "08:00", end: "18:00" } };
+const APPS = {
+  youtube: { cat: "video", domains: ["youtube.com", "googlevideo.com", "ytimg.com", "youtu.be"] },
+  netflix: { cat: "video", domains: ["netflix.com", "nflxvideo.net"] },
+  facebook: { cat: "social", domains: ["facebook.com", "fbcdn.net"] },
+  instagram: { cat: "social", domains: ["instagram.com", "cdninstagram.com"] },
+  tiktok: { cat: "social", domains: ["tiktok.com", "tiktokcdn.com"] },
+  whatsapp: { cat: "messaging", domains: ["whatsapp.com", "whatsapp.net"] },
+  telegram: { cat: "messaging", domains: ["telegram.org", "t.me"] },
+  microsoft365: { cat: "productivity", domains: ["office.com", "office365.com", "microsoft.com", "sharepoint.com"] },
+  anydesk: { cat: "remote_access", domains: ["anydesk.com", "net.anydesk.com"] },
+  spotify: { cat: "music", domains: ["spotify.com", "scdn.co"] },
+};
+const LISTS = {
+  "redes-sociales": ["facebook.com", "instagram.com", "tiktok.com"],
+  malware: ["evil.example", "bad.example"],
+  permitidos: ["empresa.com"],
+};
+const DNS_BLOCK = { lists: ["malware"], apps: ["tiktok"] };
+const IOCS = [
+  { type: "domain", value: "evil-c2.example", action: "block", desc: "C2 de ransomware" },
+  { type: "url", value: "http://files.example/payload.exe", action: "block", desc: "Dropper conocido" },
+  { type: "ip", value: "45.33.32.0/24", action: "block", desc: "C2 conocido" },
+];
+let rules = [
+  { id: 1, order: 10, lists: ["permitidos"], domains: [], apps: [], groups: [], sched: "", action: "allow", comment: "Sitios corporativos", on: true },
+  { id: 2, order: 20, lists: ["redes-sociales"], domains: [], apps: ["youtube"], groups: ["ventas"], sched: "laboral", action: "deny", comment: "Ventas sin redes ni YouTube en horario", on: true },
+  { id: 3, order: 30, lists: [], domains: ["blocked.test"], apps: [], groups: [], sched: "", action: "deny", comment: "Dominio de pruebas", on: true },
+];
+const isolated = new Map(); // ip -> reason
+
+const inDomain = (host, d) => host === d || host.endsWith("." + d);
+const appOf = (host) => Object.entries(APPS).find(([, a]) => a.domains.some((d) => inDomain(host, d)))?.[0] ?? null;
+function schedActive(name, day, time) {
+  const s = SCHEDULES[name];
+  return !!s && s.days.includes(day) && time >= s.start && time < s.end;
+}
+
+// ============================================================ PROXY tester (same order as the gateway)
+function evaluate(dev, rawUrl, day, time, tls) {
+  const steps = [];
+  let url;
+  try { url = new URL(/^\w+:\/\//.test(rawUrl) ? rawUrl : "http://" + rawUrl); } catch { return { steps: [{ c: "stop", i: "✕", t: "Dirección no válida" }], allow: false, kind: "invalid" }; }
+  const host = url.hostname.toLowerCase();
+  const https = url.protocol === "https:";
+  const app = appOf(host);
+  const visible = https && !tls ? `SNI ${host} (la ruta ${url.pathname} no es visible sin inspección)` : `${url.protocol.replace(":", "").toUpperCase()} ${host}${url.pathname}`;
+
+  // 1. firewall: device admission
+  if (dev.status === "unknown") { steps.push({ c: "stop", i: "✕", t: `<b>Firewall</b>: ${esc(dev.ip)} / ${esc(dev.mac)} no está autorizado → descartado (equipo desconocido sin Internet)` }); return { steps, allow: false, kind: "fw", host, app }; }
+  if (dev.status === "blocked") { steps.push({ c: "stop", i: "✕", t: "<b>Firewall</b>: equipo bloqueado por el administrador" }); return { steps, allow: false, kind: "fw", host, app }; }
+  if (dev.status === "quarantined" || isolated.has(dev.ip)) { steps.push({ c: "stop", i: "✕", t: `<b>Firewall</b>: equipo aislado${isolated.has(dev.ip) ? " (" + esc(isolated.get(dev.ip)) + ")" : ""}: solo alcanza los servidores permitidos; el proxy le está cerrado` }); return { steps, allow: false, kind: "fw", host, app }; }
+  steps.push({ c: "ok", i: "✓", t: `<b>Firewall</b>: ${esc(dev.host)} autorizado (IP + MAC)` });
+
+  // 2. DNS (Unbound): global lists and IOC domains
+  const dnsList = DNS_BLOCK.lists.find((l) => LISTS[l].some((d) => inDomain(host, d)));
+  const dnsApp = DNS_BLOCK.apps.find((a) => APPS[a].domains.some((d) => inDomain(host, d)));
+  const iocDom = IOCS.find((i) => i.type === "domain" && inDomain(host, i.value));
+  if (iocDom) { steps.push({ c: "stop", i: "✕", t: `<b>IOC</b>: dominio «${esc(iocDom.value)}» (${esc(iocDom.desc)}) → NXDOMAIN en el DNS y bloqueo en el proxy (también por SNI)` }); return { steps, allow: false, kind: "dns", host, app, why: "IOC " + iocDom.value }; }
+  if (dnsList || dnsApp) { steps.push({ c: "stop", i: "✕", t: `<b>DNS</b>: ${esc(host)} está en ${dnsList ? "la lista «" + dnsList + "»" : "la aplicación bloqueada «" + dnsApp + "»"} → NXDOMAIN (toda la red)` }); return { steps, allow: false, kind: "dns", host, app, why: dnsList || dnsApp }; }
+  steps.push({ c: "ok", i: "✓", t: `<b>DNS</b>: ${esc(host)} resuelve (no está en listas globales ni IOC)` });
+
+  // 3. URL IOC (only where the proxy sees the URL)
+  const iocUrl = IOCS.find((i) => i.type === "url" && rawUrl.toLowerCase().startsWith(i.value.toLowerCase()));
+  if (iocUrl) {
+    if (!https || tls) { steps.push({ c: "stop", i: "✕", t: `<b>IOC URL</b>: ${esc(iocUrl.value)} (${esc(iocUrl.desc)}) → bloqueado por el proxy` }); return { steps, allow: false, kind: "proxy", host, app, why: "IOC URL" }; }
+    steps.push({ c: "skip", i: "–", t: "<b>IOC URL</b>: coincide, pero sin inspección HTTPS el proxy no ve la URL (usar un IOC de dominio)" });
+  }
+
+  // 4. proxy rules, first match wins
+  steps.push({ c: "", i: "→", t: `<b>Proxy</b> ve: ${esc(visible)}${app ? " · aplicación <b>" + app + "</b>" : ""}` });
+  const sorted = rules.filter((r) => r.on).sort((a, b) => a.order - b.order);
+  for (const r of sorted) {
+    const why = [];
+    if (r.groups.length && !r.groups.some((g) => GROUPS[g](dev.ip))) { steps.push({ c: "skip", i: "–", t: `Regla ${r.id} «${esc(r.comment)}»: no aplica (el equipo no está en ${r.groups.join(", ")})` }); continue; }
+    if (r.sched && !schedActive(r.sched, day, time)) { steps.push({ c: "skip", i: "–", t: `Regla ${r.id} «${esc(r.comment)}»: fuera del horario «${r.sched}»` }); continue; }
+    const lst = r.lists.find((l) => LISTS[l].some((d) => inDomain(host, d)));
+    const dom = r.domains.find((d) => inDomain(host, d));
+    const ap = r.apps.find((a) => a === app);
+    if (lst) why.push(`lista «${lst}»`); if (dom) why.push(`dominio ${dom}`); if (ap) why.push(`aplicación ${ap}`);
+    if (!why.length) { steps.push({ c: "skip", i: "–", t: `Regla ${r.id} «${esc(r.comment)}»: el destino no coincide` }); continue; }
+    const allow = r.action === "allow";
+    steps.push({ c: allow ? "ok" : "stop", i: allow ? "✓" : "✕", t: `<b>Regla ${r.id}</b> «${esc(r.comment)}» coincide por ${why.join(" y ")} → <b>${allow ? "PERMITIR" : "BLOQUEAR"}</b>` });
+    return { steps, allow, kind: "proxy", host, app, rule: r, https, tls };
+  }
+  steps.push({ c: "ok", i: "✓", t: "Ninguna regla coincide → acción por defecto: <b>permitir</b>" });
+  if (app) steps.push({ c: "", i: "ⓘ", t: `Clasificado como <b>${app}</b> (${APPS[app].cat}); cuenta en «Aplicaciones» y en los reportes` });
+  return { steps, allow: true, kind: "default", host, app, https, tls };
+}
+
+function runTester() {
+  const dev = devices.find((d) => d.id === +$("t-dev").value);
+  const res = evaluate(dev, $("t-url").value.trim(), +$("t-day").value, $("t-time").value, $("t-tls").value === "1");
+  $("t-trace").innerHTML = res.steps.map((s) => `<li class="${s.c}"><span>${s.i}</span><span>${s.t}</span></li>`).join("");
+  let v = "";
+  if (res.kind === "invalid") v = "";
+  else if (res.allow) v = `<div class="verdict allow">✓ Permitido — ${esc(dev.host)} navega a ${esc(res.host)}</div>`;
+  else {
+    v = `<div class="verdict deny">✕ Bloqueado — ${esc(dev.host)} no puede abrir ${esc(res.host)}</div>`;
+    if (res.kind === "dns") v += `<div class="browser-error"><b>No se puede acceder a este sitio</b><br>No se ha encontrado la dirección IP del servidor de ${esc(res.host)}.<br><span style="color:#9aa0a6">DNS_PROBE_FINISHED_NXDOMAIN</span></div>`;
+    else if (res.kind === "fw") v += `<div class="browser-error"><b>No hay conexión a Internet</b><br><span style="color:#9aa0a6">ERR_CONNECTION_TIMED_OUT</span></div>`;
+    else if (res.https && !res.tls) v += `<div class="browser-error"><b>Esta página no funciona</b><br>${esc(res.host)} ha cerrado la conexión inesperadamente.<br><span style="color:#9aa0a6">ERR_CONNECTION_CLOSED · sin inspección HTTPS el proxy corta por SNI y no puede mostrar una página propia</span></div>`;
+    else v += `<div class="blockpage"><h3>⛨ Acceso bloqueado — Sistema PRO</h3>El sitio <b>${esc(res.host)}</b> está bloqueado por la política de navegación${res.rule ? " (regla " + res.rule.id + ": " + esc(res.rule.comment) + ")" : res.why ? " (" + esc(res.why) + ")" : ""}.<br><span style="color:#666">Equipo ${esc(dev.ip)} · ${hhmmss()} · si crees que es un error, contacta con el administrador.</span></div>`;
+  }
+  $("t-verdict").innerHTML = v;
+  if (res.kind !== "invalid") addNav(dev, res.host, res.app, res.kind === "dns" ? "dns" : "proxy", res.allow ? (res.kind === "dns" ? "resolved" : "allow") : (res.kind === "dns" ? "blocked" : "deny"), true);
+}
+
+function renderRules() {
+  const sorted = [...rules].sort((a, b) => a.order - b.order);
+  $("rules").innerHTML = `<table><thead><tr><th>#</th><th>Condición</th><th>Acción</th><th></th></tr></thead><tbody>${sorted.map((r) => `
+    <tr style="opacity:${r.on ? 1 : .45}"><td class="tabular">${r.order}</td>
+    <td class="primary">${esc(r.comment)}<div class="muted small">${[r.groups.length ? "grupo " + r.groups.join(",") : "todos", r.sched ? "horario " + r.sched : "", r.lists.length ? "listas " + r.lists.join(",") : "", r.domains.length ? r.domains.join(",") : "", r.apps.length ? "apps " + r.apps.join(",") : ""].filter(Boolean).join(" · ")}</div></td>
+    <td>${r.action === "allow" ? badge("good", "✓", "Permitir") : badge("critical", "✕", "Bloquear")}</td>
+    <td><button class="btn small" data-toggle="${r.id}">${r.on ? "Desactivar" : "Activar"}</button>${r.id > 3 ? ` <button class="btn small danger" data-del="${r.id}">✕</button>` : ""}</td></tr>`).join("")}</tbody></table>`;
+  $("lists").innerHTML = `<table><thead><tr><th>Lista</th><th>Dominios</th><th>Usada en</th></tr></thead><tbody>${Object.entries(LISTS).map(([n, ds]) =>
+    `<tr><td class="primary">${n}</td><td class="small">${ds.join(", ")}</td><td class="small">${[DNS_BLOCK.lists.includes(n) ? "DNS (toda la red)" : "", ...rules.filter((r) => r.lists.includes(n)).map((r) => "regla " + r.id)].filter(Boolean).join(" · ") || "—"}</td></tr>`).join("")}
+    <tr><td class="primary">tiktok (app)</td><td class="small">${APPS.tiktok.domains.join(", ")}</td><td class="small">DNS (toda la red)</td></tr>
+    ${IOCS.map((i) => `<tr><td class="primary">IOC ${i.type}</td><td class="small">${esc(i.value)}</td><td class="small">${esc(i.desc)}</td></tr>`).join("")}</tbody></table>`;
+}
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("button"); if (!t) return;
+  if (t.dataset.toggle) { const r = rules.find((x) => x.id === +t.dataset.toggle); r.on = !r.on; renderRules(); }
+  if (t.dataset.del) { rules = rules.filter((x) => x.id !== +t.dataset.del); renderRules(); }
+  if (t.dataset.ex) { $("t-url").value = t.dataset.ex; runTester(); }
+  if (t.dataset.view) show(t.dataset.view);
+  if (t.dataset.attack) attack(t.dataset.attack);
+  if (t.dataset.dev) deviceAction(t.dataset.dev, +t.dataset.id);
+});
+$("nr-add").onclick = () => {
+  const d = $("nr-domain").value.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
+  if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(d)) return toast("Dominio no válido", "critical");
+  const id = Math.max(...rules.map((r) => r.id)) + 1;
+  rules.push({ id, order: 5 + rules.length * 10 + 10, lists: [], domains: [d], apps: [], groups: $("nr-group").value ? [$("nr-group").value] : [], sched: $("nr-sched").value,
+    action: $("nr-action").value, comment: `${$("nr-action").value === "deny" ? "Bloquear" : "Permitir"} ${d}`, on: true });
+  $("nr-domain").value = ""; renderRules(); toast(`Regla ${id} añadida (en el sistema real: «Aplicar cambios»)`, "good");
+};
+$("t-run").onclick = runTester;
+
+// ============================================================ navigation log (live)
+const navRows = [];
+function addNav(dev, host, app, src, action, highlight = false) {
+  navRows.unshift({ t: hhmmss(), dev, host, app, src, action, highlight });
+  if (navRows.length > 120) navRows.pop();
+  if (!$("v-proxy").hidden) renderNav();
+}
+function renderNav() {
+  const A = { allow: ["good", "✓", "permitido"], resolved: ["good", "✓", "resuelto"], deny: ["critical", "✕", "denegado"], blocked: ["critical", "✕", "bloqueado DNS"] };
+  $("navlog").innerHTML = navRows.slice(0, 80).map((r) => `<tr style="${r.highlight ? "background:rgba(47,123,245,.12)" : ""}"><td class="tabular">${r.t}</td><td class="primary">${esc(r.dev.host)}<div class="muted small">${r.dev.ip}</div></td><td>${esc(r.host)}</td><td>${r.app ?? '<span class="muted">—</span>'}</td><td>${r.src}</td><td>${badge(...A[r.action])}</td></tr>`).join("");
+}
+const BROWSE = ["www.youtube.com", "outlook.office365.com", "web.whatsapp.com", "www.google.com", "intranet.empresa.com", "www.facebook.com", "open.spotify.com", "www.netflix.com", "www.tiktok.com", "teams.microsoft.com", "www.wikipedia.org", "api.github.com"];
+
+// ============================================================ live metrics
+const appHits = Object.fromEntries(Object.keys(APPS).map((a) => [a, 0])); appHits.otros = 0;
+const series = { t: [], down: [], up: [] };
+const events = [];
+function pushEvent(type, sev, desc, ip, response = "") {
+  const ev = { t: new Date(), type, sev, desc, ip, response };
+  events.unshift(ev); if (events.length > 300) events.pop();
+  renderEvents(); return ev;
+}
+function tick() {
+  let down = 0, up = 0;
+  for (const d of devices) {
+    if (!d.online || d.status !== "authorized" || isolated.has(d.ip)) { d.downBps = 0; d.upBps = 0; continue; }
+    let dn = rnd() < 0.15 ? rnd() * 25e6 : rnd() * 1.5e6, u = dn * (0.08 + rnd() * 0.2);
+    if (d.limit) { dn = Math.min(dn, d.limit * 1e3); u = Math.min(u, d.limit * 250); }
+    d.downBps = dn; d.upBps = u; d.down += dn / 8 * 2; d.up += u / 8 * 2; down += dn; up += u;
+  }
+  series.t.push(Date.now()); series.down.push(down); series.up.push(up);
+  if (series.t.length > 60) { series.t.shift(); series.down.shift(); series.up.shift(); }
+  for (let i = 0; i < 6; i++) {
+    const dev = pick(devices.filter((d) => d.online && d.status === "authorized" && !isolated.has(d.ip)));
+    const host = pick(BROWSE);
+    const res = evaluate(dev, "https://" + host + "/", new Date().getDay(), new Date().toTimeString().slice(0, 5), false);
+    const app = appOf(host); appHits[app ?? "otros"]++;
+    if (rnd() < 0.5) addNav(dev, host, app, res.kind === "dns" ? "dns" : "proxy", res.allow ? "allow" : (res.kind === "dns" ? "blocked" : "deny"));
+  }
+  for (const w of wans) {
+    if (w.state === "up") { w.lat = Math.max(4, w.base + (rnd() - 0.5) * 6); w.loss = rnd() < 0.05 ? 1 : 0; }
+  }
+  renderDash();
+  if (!$("v-devices").hidden) renderDevices();
+  if (!$("v-wan").hidden) renderWans();
+}
+
+// ============================================================ charts (SVG, dataviz conventions)
+function lineChart(el, xs, ys, colors, fmt) {
+  const W = el.clientWidth || 600, H = 220, P = { l: 64, r: 10, t: 10, b: 24 };
+  const max = Math.max(1, ...ys.flat()) * 1.15;
+  const x = (i) => P.l + (i / Math.max(1, xs.length - 1)) * (W - P.l - P.r);
+  const y = (v) => H - P.b - (v / max) * (H - P.t - P.b);
+  let g = "";
+  for (let k = 0; k <= 4; k++) { const v = max * k / 4; g += `<line x1="${P.l}" x2="${W - P.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${P.l - 6}" y="${y(v) + 4}" fill="var(--text-muted)" font-size="11" text-anchor="end">${fmt(v)}</text>`; }
+  const paths = ys.map((s, k) => `<path d="${s.map((v, i) => (i ? "L" : "M") + x(i).toFixed(1) + "," + y(v).toFixed(1)).join("")}" fill="none" stroke="${colors[k]}" stroke-width="2" stroke-linejoin="round"/>`).join("");
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Tráfico LAN">${g}${paths}<line id="xh" y1="${P.t}" y2="${H - P.b}" stroke="var(--axis)" visibility="hidden"/></svg><div class="tooltip" id="tt"></div>`;
+  const svg = el.querySelector("svg"), tt = el.querySelector("#tt"), xh = el.querySelector("#xh");
+  svg.onmousemove = (e) => {
+    const r = svg.getBoundingClientRect(); const px = (e.clientX - r.left) * W / r.width;
+    const i = Math.max(0, Math.min(xs.length - 1, Math.round((px - P.l) / (W - P.l - P.r) * (xs.length - 1))));
+    xh.setAttribute("x1", x(i)); xh.setAttribute("x2", x(i)); xh.setAttribute("visibility", "visible");
+    tt.style.display = "block"; tt.style.left = Math.min(r.width - 170, (x(i) * r.width / W) + 12) + "px"; tt.style.top = "10px";
+    tt.innerHTML = `<div class="muted">${hhmmss(new Date(xs[i]))}</div><div><i style="display:inline-block;width:8px;height:8px;background:${colors[0]};border-radius:2px"></i> Descarga ${fmt(ys[0][i])}</div><div><i style="display:inline-block;width:8px;height:8px;background:${colors[1]};border-radius:2px"></i> Subida ${fmt(ys[1][i])}</div>`;
+  };
+  svg.onmouseleave = () => { tt.style.display = "none"; xh.setAttribute("visibility", "hidden"); };
+}
+function bars(el, rows, fmt) {
+  const max = Math.max(1, ...rows.map((r) => r.v));
+  el.innerHTML = rows.map((r) => `<div class="bar-row" title="${esc(r.l)}: ${fmt(r.v)}"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.l)}</span><div class="bar-track"><div class="bar-fill" style="width:${(r.v / max * 100).toFixed(1)}%"></div></div><span class="tabular" style="text-align:right">${fmt(r.v)}</span></div>`).join("") || '<div class="muted">Sin datos</div>';
+}
+
+// ============================================================ dashboard
+function renderDash() {
+  const auth = devices.filter((d) => d.status === "authorized");
+  const online = auth.filter((d) => d.online && !isolated.has(d.ip)).length;
+  $("k-online").textContent = nf.format(online);
+  $("k-online-sub").textContent = `de ${auth.length} autorizados · ${devices.filter((d) => d.status === "unknown").length} desconocidos · ${isolated.size + devices.filter((d) => d.status === "quarantined").length} aislados`;
+  const up = wans.filter((w) => w.state === "up").length;
+  $("k-wan").textContent = `${up}/3`;
+  $("k-wan-sub").innerHTML = wans.map((w) => `${w.name}: ${w.state === "up" ? "✓" : "✕"}${w.active ? " (activa)" : ""}`).join(" · ");
+  const day = Date.now() - 86400e3, th = events.filter((e) => e.t > day && (e.sev === "critical" || e.sev === "high"));
+  $("k-threats").textContent = nf.format(th.length);
+  $("k-threats-sub").textContent = `${events.filter((e) => e.sev === "critical").length} críticas · ${events.filter((e) => e.type.startsWith("ids")).length} alertas IDS`;
+  $("k-av").textContent = nf.format(scanned);
+  $("k-av-sub").textContent = `analizados · ${quarantine.length} en cuarentena · firmas al día`;
+  if (!$("v-dash").hidden) {
+    lineChart($("traffic-chart"), series.t, [series.down, series.up], ["var(--series-1)", "var(--series-2)"], fmtBps);
+    bars($("apps-bars"), Object.entries(appHits).sort((a, b) => b[1] - a[1]).slice(0, 7).map(([l, v]) => ({ l, v })), (v) => nf.format(v));
+    $("dash-wans").innerHTML = `<table><thead><tr><th>WAN</th><th>Estado</th><th class="num">Latencia</th><th class="num">Pérdida</th><th class="num">Tráfico</th></tr></thead><tbody>${wans.map((w) => `<tr><td class="primary">${w.name}${w.active ? ' <span class="muted small">(activa)</span>' : ""}</td><td>${w.state === "up" ? badge("good", "✓", "Online") : badge("critical", "✕", "Offline")}</td><td class="num tabular">${w.state === "up" ? w.lat.toFixed(0) + " ms" : "—"}</td><td class="num tabular">${w.state === "up" ? w.loss + " %" : "100 %"}</td><td class="num tabular">${fmtBps(wanShare(w))}</td></tr>`).join("")}</tbody></table>`;
+  }
+}
+function renderEvents() {
+  const rows = events.slice(0, 12).map((e) => `<tr><td class="tabular">${hhmmss(e.t)}</td><td>${sevBadge(e.sev)}</td><td class="primary">${esc(e.desc)}</td></tr>`).join("");
+  $("dash-events").innerHTML = rows || '<tr><td class="muted">Sin eventos</td></tr>';
+  $("incidents").innerHTML = events.filter((e) => /^(ids|security|file)/.test(e.type)).slice(0, 60).map((e) => `<tr><td class="tabular">${hhmmss(e.t)}</td><td>${sevBadge(e.sev)}</td><td>${e.type}</td><td class="primary">${esc(devName(e.ip))}</td><td>${esc(e.desc)}</td><td class="small">${esc(e.response)}</td></tr>`).join("") || '<tr><td colspan="6" class="muted">Sin incidentes: usa los botones de simulación</td></tr>';
+  $("isolated").innerHTML = isolated.size ? `<table><tbody>${[...isolated].map(([ip, why]) => `<tr><td class="primary">${esc(devName(ip))}</td><td class="small">${esc(why)}</td><td><button class="btn small" data-dev="release" data-id="${devices.find((d) => d.ip === ip)?.id}">Liberar</button></td></tr>`).join("")}</tbody></table>` : '<div class="muted">Ninguno</div>';
+}
+const devName = (ip) => { const d = devices.find((x) => x.ip === ip); return d ? `${d.host} (${ip})` : ip ?? "—"; };
+
+// ============================================================ devices
+function renderDevices() {
+  const q = $("dev-q").value.toLowerCase(), st = $("dev-st").value;
+  const rows = devices.filter((d) => (!st || d.status === st) && (!q || [d.ip, d.mac, d.host, d.user].some((v) => v.toLowerCase().includes(q))));
+  const S = { authorized: ["good", "✓", "Autorizado"], unknown: ["warning", "!", "Desconocido"], blocked: ["critical", "✕", "Bloqueado"], quarantined: ["serious", "!", "Cuarentena"] };
+  $("dev-body").innerHTML = rows.slice(0, 150).map((d) => `<tr><td class="primary">${esc(d.host)}${d.online ? "" : ' <span class="muted small">offline</span>'}</td><td class="tabular">${d.ip}</td><td class="tabular small">${d.mac}</td><td>${esc(d.user) || '<span class="muted">—</span>'}</td><td class="tabular">${d.vlan}</td>
+    <td>${isolated.has(d.ip) ? badge("critical", "✕", "Aislado") : badge(...S[d.status])}</td><td class="num tabular">${fmtBps(d.downBps || 0)}</td><td class="num tabular">${fmtBps(d.upBps || 0)}</td>
+    <td>${d.limit ? `${d.limit / 1000} Mb/s` : '<span class="muted">—</span>'}</td>
+    <td class="row" style="flex-wrap:nowrap">${d.status === "unknown" ? `<button class="btn small" data-dev="auth" data-id="${d.id}">Autorizar</button>` : ""}<button class="btn small" data-dev="limit" data-id="${d.id}">Limitar</button>${isolated.has(d.ip) ? `<button class="btn small" data-dev="release" data-id="${d.id}">Liberar</button>` : `<button class="btn small danger" data-dev="isolate" data-id="${d.id}">Aislar</button>`}<button class="btn small" data-dev="test" data-id="${d.id}">Probar navegación</button></td></tr>`).join("");
+  $("dev-count").textContent = `${rows.length} equipos${rows.length > 150 ? " (se muestran 150)" : ""}`;
+}
+function deviceAction(act, id) {
+  const d = devices.find((x) => x.id === id); if (!d) return;
+  if (act === "auth") { d.status = "authorized"; pushEvent("device.authorized", "info", `${d.host} autorizado`, d.ip); toast(`${d.host} autorizado: ya tiene Internet`, "good"); }
+  if (act === "limit") { const v = prompt(`Límite de descarga para ${d.host} en Mb/s (vacío = sin límite)`, d.limit ? d.limit / 1000 : "5"); if (v === null) return; d.limit = v.trim() ? Math.max(0.064, +v) * 1000 : null; toast(d.limit ? `${d.host} limitado a ${v} Mb/s (tc HTB)` : `${d.host} sin límite`, "good"); }
+  if (act === "isolate") { isolated.set(d.ip, "aislamiento manual"); pushEvent("security.device_isolated", "high", `Equipo ${d.ip} aislado manualmente`, d.ip, "isolated"); toast(`${d.host} aislado: sesiones abiertas cortadas`, "critical"); }
+  if (act === "release") { isolated.delete(d.ip); pushEvent("security.device_restored", "info", `Equipo ${d.ip} liberado`, d.ip); toast(`${d.host} liberado`, "good"); }
+  if (act === "test") { $("t-dev").value = d.id; show("proxy"); runTester(); return; }
+  renderDevices(); renderEvents(); renderDash();
+}
+$("dev-q").oninput = renderDevices; $("dev-st").onchange = renderDevices;
+
+// ============================================================ multi-WAN
+const wans = [
+  { id: 1, name: "principal", iface: "wan1", prio: 1, weight: 5, base: 11, state: "up", active: true, lat: 11, loss: 0, cap: 900e6 },
+  { id: 2, name: "secundaria", iface: "wan2", prio: 2, weight: 3, base: 24, state: "up", active: false, lat: 24, loss: 0, cap: 300e6 },
+  { id: 3, name: "respaldo", iface: "wan3", prio: 3, weight: 2, base: 38, state: "up", active: false, lat: 38, loss: 0, cap: 100e6 },
+];
+function wanShare(w) {
+  const total = series.down.at(-1) || 0; const up = wans.filter((x) => x.state === "up");
+  if (w.state !== "up") return 0;
+  if ($("w-mode").value === "lb") return total * w.weight / up.reduce((s, x) => s + x.weight, 0);
+  return w.active ? total : 0;
+}
+function elect() {
+  const prev = wans.find((w) => w.active); const best = wans.filter((w) => w.state === "up").sort((a, b) => a.prio - b.prio)[0];
+  wans.forEach((w) => (w.active = w === best));
+  if (best && prev && best !== prev) {
+    const ev = prev.state === "down" ? ["wan.failover", "high", `Failover de ${prev.name} a ${best.name}`] : ["wan.failback", "info", `Failback de ${prev.name} a ${best.name}`];
+    pushEvent(...ev); notify({ type: ev[0], sev: ev[1], desc: ev[2], key: ev[0] });
+    toast(ev[2], ev[1] === "high" ? "critical" : "good");
+  }
+}
+function failWan(id) {
+  const w = wans.find((x) => x.id === id); if (w.state === "down") return;
+  toast(`${w.name}: sondas fallando (1/3, 2/3, 3/3)…`);
+  setTimeout(() => { w.state = "down"; pushEvent("wan.down", "high", `WAN ${w.name} sin conexión`); notify({ type: "wan.down", sev: "high", desc: `WAN ${w.name} sin conexión`, key: "wan.down|" + id }); elect(); renderWans(); renderDash(); }, 1500);
+}
+$("w-fail1").onclick = () => failWan(1); $("w-fail2").onclick = () => failWan(2);
+$("w-recover").onclick = () => { wans.forEach((w) => { if (w.state === "down") { w.state = "up"; pushEvent("wan.up", "info", `WAN ${w.name} operativa`); } }); toast("Esperando 30 s de estabilidad para el failback… (acelerado: 2 s)"); setTimeout(() => { elect(); renderWans(); renderDash(); }, 2000); renderWans(); };
+$("w-mode").onchange = () => { renderWans(); toast($("w-mode").value === "lb" ? "Balanceo: las conexiones nuevas se reparten por peso 5/3/2" : "Failover: todo por la WAN de mayor prioridad", "good"); };
+function renderWans() {
+  $("wan-cards").innerHTML = wans.map((w) => `<div class="panel"><h2>${w.name} <span>${w.state === "up" ? badge("good", "✓", "Online") : badge("critical", "✕", "Offline")}</span></h2>
+    <table><tbody><tr><td>Interfaz</td><td class="tabular">${w.iface}</td></tr><tr><td>Prioridad / peso</td><td class="tabular">${w.prio} / ${w.weight}</td></tr>
+    <tr><td>Latencia</td><td class="tabular">${w.state === "up" ? w.lat.toFixed(0) + " ms" : "—"}</td></tr><tr><td>Tráfico actual</td><td class="tabular">${fmtBps(wanShare(w))}</td></tr>
+    <tr><td>Rol</td><td>${$("w-mode").value === "lb" ? (w.state === "up" ? "balanceo" : "—") : w.active ? badge("good", "✓", "Activa") : badge("neutral", "•", "Respaldo")}</td></tr></tbody></table></div>`).join("");
+}
+
+// ============================================================ security (attacks + automatic response)
+function respond(dev, sev, kind, remote) {
+  const mode = $("s-mode").value; const acts = [];
+  const plan = { ransom: ["isolated", "blocked", "ioc"], malware: ["isolated", "ioc"], exploit: remote ? ["blocked"] : [], scan: ["alerted"], vpn: ["alerted"] }[kind] || [];
+  for (const a of plan) acts.push(mode === "simulate" && a !== "alerted" ? "would_" + a : a);
+  if (mode === "enforce" && plan.includes("isolated")) isolated.set(dev.ip, `respuesta automática: ${kind}`);
+  return acts;
+}
+function attack(kind) {
+  const dev = pick(devices.filter((d) => d.status === "authorized" && d.vlan === 10 && !isolated.has(d.ip)));
+  const M = {
+    scan: ["security.port_scan", "warning", `Escaneo de puertos: ${dev.ip} → 192.168.20.5 (212 puertos)`],
+    exploit: ["ids.alert", "critical", "ET EXPLOIT Apache log4j RCE Attempt (bloqueado por IPS)"],
+    malware: ["file.malware", "critical", "MALWARE: factura.exe — Win.Trojan.Agent — BLOQUEADO"],
+    ransom: ["security.ransomware_suspected", "critical", `POSIBLE RANSOMWARE desde ${dev.ip}: 1.248 archivos renombrados a .locked en 4 min + nota de rescate`],
+    vpn: ["ids.alert", "warning", "ET POLICY OpenVPN Initial Packet (detectado)"],
+  }[kind];
+  const acts = respond(dev, M[1], kind, kind === "exploit" ? "45.33.32.156" : null);
+  const R = { isolated: "equipo aislado", blocked: "IP remota bloqueada", ioc: "IOC añadido", alerted: "alerta" };
+  const txt = acts.map((a) => a.startsWith("would_") ? "(simulación) " + R[a.slice(6)] : R[a]).join(", ");
+  pushEvent(M[0], M[1], M[2], dev.ip, txt);
+  notify({ type: M[0], sev: M[1], desc: M[2], ip: dev.ip, key: M[0] + "|" + dev.ip, response: txt, cat: kind });
+  if (kind === "malware") { quarantine.unshift({ name: "factura.exe", sha: "9f2c…e41a", verdict: "MALICIOUS", why: "Win.Trojan.Agent", dev: dev.ip, t: new Date() }); renderQuarantine(); }
+  toast(`${M[2]}\nRespuesta: ${txt || "—"}`, M[1] === "critical" ? "critical" : "");
+  renderEvents(); renderDash();
+}
+
+// ============================================================ antivirus (real static analysis in the browser)
+let scanned = 18342;
+const quarantine = [
+  { name: "archivo.pdf.exe", sha: "b3e1…77c0", verdict: "SUSPICIOUS", why: "doble extensión .pdf.exe", dev: "192.168.10.44", t: new Date(Date.now() - 3600e3) },
+  { name: "documento.doc", sha: "c09a…1f52", verdict: "SUSPICIOUS", why: "documento Office con macros VBA", dev: "192.168.10.22", t: new Date(Date.now() - 7200e3) },
+];
+const EICAR_SHA256 = "275a021bbfb6489e54d471899f7db9d1663fc695ec2fe2a2c4538aabf651fd0f";
+const EXEC = ["exe", "scr", "com", "bat", "cmd", "ps1", "vbs", "js", "jar", "msi", "dll", "hta", "lnk"];
+function trueType(b) {
+  const h = (n) => [...b.slice(0, n)].map((x) => x.toString(16).padStart(2, "0")).join("");
+  if (b[0] === 0x4d && b[1] === 0x5a) return "pe";
+  if (h(4) === "7f454c46") return "elf";
+  if (h(4) === "25504446") return "pdf";
+  if (h(4) === "504b0304") return "zip";
+  if (h(8) === "d0cf11e0a1b11ae1") return "ole";
+  if (h(3) === "ffd8ff") return "jpeg"; if (h(8) === "89504e470d0a1a0a") return "png";
+  if (h(6) === "377abcaf271c") return "7z"; if (h(4) === "52617221") return "rar";
+  return "unknown";
+}
+async function scanFile(file) {
+  const buf = new Uint8Array(await file.arrayBuffer());
+  let sha = "(no disponible: abre la demo desde un contexto seguro)";
+  try { sha = [...new Uint8Array(await crypto.subtle.digest("SHA-256", buf))].map((x) => x.toString(16).padStart(2, "0")).join(""); } catch { /* subtle unavailable */ }
+  const tt = trueType(buf); const parts = file.name.toLowerCase().split("."); const ext = parts.length > 1 ? parts.at(-1) : "";
+  const reasons = []; let verdict = "CLEAN";
+  const text = new TextDecoder("latin1").decode(buf.slice(0, 2_000_000));
+  if (sha === EICAR_SHA256) { verdict = "MALICIOUS"; reasons.push("firma: Eicar-Test-Signature (archivo de prueba estándar)"); }
+  if (parts.length > 2 && EXEC.includes(ext) && ["pdf", "doc", "docx", "xls", "xlsx", "jpg", "png", "txt", "zip"].includes(parts.at(-2))) { reasons.push(`doble extensión .${parts.at(-2)}.${ext}`); }
+  if ((tt === "pe" || tt === "elf") && !EXEC.includes(ext) && ext !== "so") reasons.push(`ejecutable disfrazado (tipo real ${tt}, extensión .${ext || "ninguna"})`);
+  else if (tt === "pe" || tt === "elf" || EXEC.includes(ext)) reasons.push(`ejecutable (${tt !== "unknown" ? tt : "." + ext})`);
+  if (tt === "pdf" && /\/(JavaScript|JS|Launch|OpenAction)\b/.test(text)) reasons.push("PDF con contenido activo (JavaScript/Launch)");
+  if (tt === "ole" && /VBA|_VBA_PROJECT|Macros/.test(text)) reasons.push("documento Office con macros VBA");
+  if (tt === "zip" && /vbaProject\.bin/.test(text)) reasons.push("documento Office (OOXML) con macros");
+  if (tt === "zip" && /\.(exe|scr|js|vbs|bat)\b/i.test(text)) reasons.push("comprimido que contiene ejecutables");
+  if (verdict !== "MALICIOUS" && reasons.length) verdict = "SUSPICIOUS";
+  scanned++;
+  const V = { CLEAN: ["good", "✓", "Limpio"], SUSPICIOUS: ["serious", "!", "Sospechoso"], MALICIOUS: ["critical", "✕", "Malicioso"] };
+  $("scan-result").innerHTML = `<table><tbody><tr><td>Archivo</td><td class="primary">${esc(file.name)}</td></tr><tr><td>Tamaño</td><td class="tabular">${nf.format(file.size)} bytes</td></tr>
+    <tr><td>Tipo real</td><td>${tt}</td></tr><tr><td>SHA-256</td><td class="code" style="word-break:break-all">${sha}</td></tr><tr><td>Veredicto</td><td>${badge(...V[verdict])}</td></tr>
+    <tr><td>Motivos</td><td>${reasons.map(esc).join("<br>") || '<span class="muted">ninguno</span>'}</td></tr>
+    <tr><td>Acción en el gateway</td><td>${verdict === "CLEAN" ? "se entrega al usuario" : "descarga sustituida por la página de bloqueo · archivo en cuarentena" + (verdict === "MALICIOUS" ? " · respuesta automática" : " · opcional: envío al sandbox")}</td></tr></tbody></table>`;
+  if (verdict !== "CLEAN") {
+    quarantine.unshift({ name: file.name, sha: sha.length === 64 ? sha.slice(0, 4) + "…" + sha.slice(-4) : "—", verdict, why: reasons[0], dev: "192.168.10.50", t: new Date() });
+    pushEvent(verdict === "MALICIOUS" ? "file.malware" : "file.suspicious", verdict === "MALICIOUS" ? "critical" : "warning", `${verdict === "MALICIOUS" ? "MALWARE" : "Archivo sospechoso"}: ${file.name} — ${reasons[0]}`, "192.168.10.50", "cuarentena");
+    renderQuarantine();
+  }
+  renderDash();
+}
+function renderQuarantine() {
+  $("quarantine").innerHTML = `<table><tbody>${quarantine.map((q) => `<tr><td class="primary">${esc(q.name)}<div class="muted small">${esc(q.why)} · ${esc(q.dev)} · ${hhmmss(q.t)}</div></td><td>${q.verdict === "MALICIOUS" ? badge("critical", "✕", "Malicioso") : badge("serious", "!", "Sospechoso")}</td></tr>`).join("")}</tbody></table>`;
+}
+const drop = $("drop");
+drop.ondragover = (e) => { e.preventDefault(); drop.classList.add("hover"); };
+drop.ondragleave = () => drop.classList.remove("hover");
+drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove("hover"); if (e.dataTransfer.files[0]) scanFile(e.dataTransfer.files[0]); };
+$("file").onchange = (e) => e.target.files[0] && scanFile(e.target.files[0]);
+
+// ============================================================ notifications: anti-spam (same algorithm as the API)
+const N = { now: 0, windows: new Map(), sent: [], digest: new Map(), digestSince: null, inCount: 0, outCount: 0 };
+const HEAD = { "security.ransomware_suspected": "🚨 POSIBLE RANSOMWARE", "file.malware": "🦠 MALWARE DETECTADO", "ids.alert": "🛡️ ALERTA IDS", "security.port_scan": "🔎 ESCANEO / MOVIMIENTO LATERAL", "wan.down": "🔴 WAN CAÍDA", "wan.failover": "🔁 CAMBIO DE WAN", "wan.failback": "🔁 CAMBIO DE WAN", "device.unknown": "❓ EQUIPO DESCONOCIDO", "ha.master": "🔁 FAILOVER HA" };
+const RANK = { info: 0, warning: 1, high: 2, critical: 3 };
+function sendMsg(title, body, sev, kind) {
+  N.outCount++; $("n-out").textContent = nf.format(N.outCount);
+  $("n-msgs").insertAdjacentHTML("afterbegin", `<tr><td class="tabular">+${N.now} min</td><td>${sevBadge(sev)}</td><td><span class="primary">${esc(title)}</span><div class="muted small" style="white-space:pre-line">${esc(body)}</div></td><td>${badge("neutral", "•", kind)}</td></tr>`);
+}
+function allow(sev) { N.sent = N.sent.filter((t) => N.now - t < 60); if (N.sent.length < 30 || sev === "critical") { N.sent.push(N.now); return true; } return false; }
+function notify(ev, weight = 1) {
+  N.inCount += weight; $("n-in").textContent = nf.format(N.inCount);
+  const key = ev.key || ev.type; const w = N.windows.get(key);
+  if (w && N.now < w.until) {
+    if (RANK[ev.sev] > RANK[w.sev] && allow(ev.sev)) { w.sev = ev.sev; sendMsg(HEAD[ev.type] || "Evento", ev.desc + "\n(severidad mayor: no se retiene)", ev.sev, "evento"); return; }
+    w.count += weight; w.last = N.now; updateHeld(); return;
+  }
+  if (allow(ev.sev)) {
+    N.windows.set(key, { ev, sev: ev.sev, first: N.now, last: N.now, until: N.now + 10, count: 0 });
+    sendMsg(HEAD[ev.type] || "Evento", `${ev.desc}${ev.ip ? "\nEquipo: " + devName(ev.ip) : ""}${ev.response ? "\n" + ev.response : ""}`, ev.sev, "evento");
+  } else { const e = N.digest.get(ev.type) || 0; N.digest.set(ev.type, e + weight); if (N.digestSince === null) N.digestSince = N.now; updateHeld(); }
+}
+function updateHeld() { $("n-held").textContent = nf.format([...N.windows.values()].reduce((s, w) => s + w.count, 0) + [...N.digest.values()].reduce((s, v) => s + v, 0)); }
+function notifyTick() {
+  N.now++;
+  for (const [k, w] of N.windows) if (N.now >= w.until) {
+    N.windows.delete(k);
+    if (w.count) sendMsg((HEAD[w.ev.type] || "Evento") + " (resumen)", `Se detectaron ${nf.format(w.count)} eventos más en ${Math.max(1, w.last - w.first)} minutos${w.ev.ip ? " desde " + devName(w.ev.ip) : ""}.${w.ev.response ? "\n" + w.ev.response : ""}`, w.sev, "resumen");
+  }
+  if (N.digest.size && N.now - N.digestSince >= 15) {
+    const total = [...N.digest.values()].reduce((s, v) => s + v, 0);
+    sendMsg("📋 RESUMEN DE ALERTAS", `${nf.format(total)} notificaciones retenidas por el límite de envío:\n` + [...N.digest].map(([t, n]) => `• ${t}: ${n}`).join("\n"), "warning", "digest");
+    N.digest.clear(); N.digestSince = null;
+  }
+  updateHeld();
+}
+$("n-burst").onclick = () => {
+  const dev = devices[50]; let n = 0;
+  const id = setInterval(() => {
+    for (let i = 0; i < 78; i++) { if (n++ >= 1248) break; notify({ type: "security.ransomware_suspected", sev: "critical", desc: `POSIBLE RANSOMWARE desde ${dev.ip}: archivos renombrados a .locked`, ip: dev.ip, key: "ransom|" + dev.ip, response: "Equipo aislado automáticamente." }); }
+    if (n >= 1248) clearInterval(id);
+  }, 250);
+  toast("1.248 eventos en 4 minutos simulados → mira cuántos mensajes salen");
+};
+$("n-many").onclick = () => { for (let i = 0; i < 40; i++) notify({ type: "device.unknown", sev: "warning", desc: `Nuevo equipo desconocido aa:bb:cc:dd:ee:${(i + 16).toString(16)}`, key: "unk|" + i }); toast("40 equipos distintos: sin deduplicación, entra en juego el límite de 30/hora"); };
+$("n-escalate").onclick = () => { const k = "esc|192.168.10.77"; notify({ type: "ids.alert", sev: "warning", desc: "ET SCAN sospechoso desde 192.168.10.77", key: k }); notify({ type: "ids.alert", sev: "warning", desc: "ET SCAN sospechoso desde 192.168.10.77", key: k }); notify({ type: "ids.alert", sev: "critical", desc: "ET EXPLOIT desde 192.168.10.77", key: k }); toast("2 advertencias (la 2.ª se retiene) + 1 crítica (sale al instante)"); };
+
+// ============================================================ reports
+let lastReport = null;
+function genReport() {
+  const days = +$("r-period").value, sec = $("r-sec").value;
+  let cols, rows, chart;
+  if (sec === "devices") {
+    cols = [["host", "Equipo"], ["ip", "IP"], ["user", "Usuario"], ["vlan", "VLAN"], ["down", "Descarga (MB)"], ["up", "Subida (MB)"], ["events", "Eventos"]];
+    rows = devices.filter((d) => d.status === "authorized").map((d) => ({ host: d.host, ip: d.ip, user: d.user, vlan: d.vlan, down: Math.round((d.down / 1e6 + (d.id * 37 % 900)) * days), up: Math.round((d.up / 1e6 + (d.id * 11 % 200)) * days), events: events.filter((e) => e.ip === d.ip).length })).sort((a, b) => b.down - a.down).slice(0, 50);
+    chart = ["host", "down"];
+  } else if (sec === "apps") {
+    cols = [["app", "Aplicación"], ["cat", "Categoría"], ["hits", "Solicitudes"], ["blocked", "Bloqueadas"]];
+    rows = Object.keys(APPS).map((a) => ({ app: a, cat: APPS[a].cat, hits: (appHits[a] + 400 * (a.length % 5 + 1)) * days, blocked: a === "tiktok" ? (appHits[a] + 400) * days : a === "facebook" ? 120 * days : 0 })).sort((a, b) => b.hits - a.hits);
+    chart = ["app", "hits"];
+  } else if (sec === "threats") {
+    cols = [["threat", "Amenaza"], ["sev", "Severidad"], ["count", "Eventos"], ["devices", "Equipos"]];
+    const g = {}; events.filter((e) => /^(ids|security|file)/.test(e.type)).forEach((e) => { const k = e.desc.split(" (")[0].slice(0, 60); g[k] = g[k] || { threat: k, sev: e.sev, count: 0, d: new Set() }; g[k].count++; g[k].d.add(e.ip); });
+    rows = Object.values(g).map((x) => ({ threat: x.threat, sev: x.sev, count: x.count, devices: x.d.size }));
+    if (!rows.length) rows = [{ threat: "ET SCAN Nmap Scripting Engine", sev: "warning", count: 42 * days, devices: 3 }, { threat: "ET POLICY OpenVPN Initial Packet", sev: "warning", count: 5 * days, devices: 1 }];
+    chart = ["threat", "count"];
+  } else {
+    cols = [["wan", "WAN"], ["avail", "Disponibilidad %"], ["downs", "Caídas"], ["rx", "Recibido (GB)"], ["lat", "Latencia media (ms)"]];
+    rows = wans.map((w) => ({ wan: w.name, avail: w.id === 1 ? 99.86 : w.id === 2 ? 97.12 : 99.99, downs: events.filter((e) => e.type === "wan.down" && e.desc.includes(w.name)).length + (w.id === 2 ? 2 : 0), rx: Math.round(w.cap / 1e6 * 0.45 * days), lat: w.base }));
+    chart = ["wan", "rx"];
+  }
+  lastReport = { period_days: days, section: sec, generated_at: new Date().toISOString(), columns: cols.map(([k, l]) => ({ key: k, label: l })), rows };
+  $("r-table").innerHTML = `<thead><tr>${cols.map(([, l]) => `<th>${l}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${cols.map(([k]) => `<td class="${typeof r[k] === "number" ? "num tabular" : ""}">${k === "sev" ? sevBadge(r[k]) : typeof r[k] === "number" ? nf.format(r[k]) : esc(r[k])}</td>`).join("")}</tr>`).join("")}</tbody>`;
+  const lbl = cols.find(([k]) => k === chart[1])[1];
+  $("r-chart").innerHTML = `<div class="muted small" style="margin-bottom:4px">${lbl} (top 10)</div><div id="r-bars"></div>`;
+  bars($("r-bars"), rows.slice(0, 10).map((r) => ({ l: String(r[chart[0]]), v: r[chart[1]] })), (v) => nf.format(v));
+}
+function download(name, text, type) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+const csvCell = (v) => { let s = String(v ?? ""); if (/^[=+\-@\t\r]/.test(s) && isNaN(+s)) s = "'" + s; return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+$("r-gen").onclick = genReport;
+$("r-csv").onclick = () => { if (!lastReport) genReport(); download(`reporte-${lastReport.section}.csv`, "\ufeff" + [lastReport.columns.map((c) => c.label).join(","), ...lastReport.rows.map((r) => lastReport.columns.map((c) => csvCell(r[c.key])).join(","))].join("\n"), "text/csv"); };
+$("r-json").onclick = () => { if (!lastReport) genReport(); download(`reporte-${lastReport.section}.json`, JSON.stringify(lastReport, null, 2), "application/json"); };
+
+// ============================================================ HA failover
+const VIPS = ["192.168.10.1/24 lan.10", "192.168.20.1/24 lan.20", "192.168.30.1/24 lan.30", "203.0.113.10/24 wan1"];
+const HA = { active: "a", rt: 0, last: Date.now(), gap: 0, down: false };
+function renderHa() {
+  const v = VIPS.map((x) => `<span class="vip">${x}</span>`).join("");
+  $("na-vips").innerHTML = HA.active === "a" ? v : ""; $("nb-vips").innerHTML = HA.active === "b" ? v : "";
+  $("node-a").className = "node " + (HA.down ? "down" : HA.active === "a" ? "active" : "");
+  $("node-b").className = "node " + (HA.active === "b" ? "active" : "");
+  $("na-badge").outerHTML = `<span id="na-badge">${HA.down ? badge("critical", "✕", "Sin energía") : HA.active === "a" ? badge("good", "✓", "Activo") : badge("neutral", "•", "Pasivo")}</span>`;
+  $("nb-badge").outerHTML = `<span id="nb-badge">${HA.active === "b" ? badge("good", "✓", "Activo") : badge("neutral", "•", "Pasivo")}</span>`;
+}
+setInterval(() => {
+  if (HA.active === null) return;
+  const now = Date.now(); HA.gap = Math.max(HA.gap, (now - HA.last) / 1000); HA.last = now; HA.rt++;
+  $("ha-rt").textContent = nf.format(HA.rt); $("ha-gap").textContent = HA.gap.toFixed(1).replace(".", ",") + " s";
+}, 200);
+$("ha-fail").onclick = () => {
+  if (HA.down) return;
+  HA.down = true; const prev = HA.active; HA.active = null; renderHa();
+  $("ha-rt-sub").textContent = "esperando a que el secundario tome las VIP…";
+  toast("Primario sin energía: keepalived del secundario deja de recibir anuncios VRRP", "critical");
+  setTimeout(() => {
+    HA.active = "b"; renderHa(); $("ha-rt-sub").textContent = "la MISMA conexión continúa por el secundario";
+    pushEvent("ha.master", "high", "Nodo secundario pasa a ACTIVO (tiene las IP virtuales)");
+    notify({ type: "ha.master", sev: "high", desc: "Nodo secundario pasa a ACTIVO", key: "ha" });
+    toast("Secundario ACTIVO en 2,9 s · conntrackd confirmó 1.843 sesiones en el kernel", "good");
+  }, prev === "a" ? 2900 : 2900);
+};
+$("ha-back").onclick = () => {
+  if (!HA.down) return; HA.down = false; renderHa();
+  toast("Primario de vuelta: recupera el rol tras el preempt_delay (60 s, acelerado a 3 s)");
+  setTimeout(() => { HA.active = "a"; HA.gap = 0; renderHa(); $("ha-rt-sub").textContent = "misma conexión, sin reconectar"; pushEvent("ha.master", "info", "Nodo primario vuelve a ACTIVO"); }, 3000);
+};
+
+// ============================================================ TOTP (RFC 6238, real)
+const B32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+const secretBytes = crypto.getRandomValues(new Uint8Array(20));
+let secret = ""; { let bits = ""; secretBytes.forEach((b) => (bits += b.toString(2).padStart(8, "0"))); for (let i = 0; i + 5 <= bits.length; i += 5) secret += B32[parseInt(bits.slice(i, i + 5), 2)]; }
+$("mfa-secret").textContent = secret.match(/.{1,4}/g).join(" ");
+let mfaLast = -1;
+async function totp(step) {
+  const msg = new ArrayBuffer(8); new DataView(msg).setUint32(4, step);
+  const key = await crypto.subtle.importKey("raw", secretBytes, { name: "HMAC", hash: "SHA-1" }, false, ["sign"]);
+  const mac = new Uint8Array(await crypto.subtle.sign("HMAC", key, msg));
+  const o = mac[19] & 15; const v = ((mac[o] & 127) << 24 | mac[o + 1] << 16 | mac[o + 2] << 8 | mac[o + 3]) % 1e6;
+  return String(v).padStart(6, "0");
+}
+async function mfaTick() {
+  try {
+    const step = Math.floor(Date.now() / 30000);
+    $("mfa-code").textContent = await totp(step);
+    $("mfa-left").textContent = `cambia en ${30 - Math.floor(Date.now() / 1000) % 30} s`;
+  } catch { $("mfa-code").textContent = "N/D"; $("mfa-left").textContent = "WebCrypto no disponible en este navegador"; }
+}
+$("mfa-check").onclick = async () => {
+  const c = $("mfa-in").value.trim(); const now = Math.floor(Date.now() / 30000); let ok = null;
+  for (const s of [now - 1, now, now + 1]) if (s > mfaLast && (await totp(s)) === c) ok = s;
+  if (ok !== null) { mfaLast = ok; $("mfa-res").innerHTML = badge("good", "✓", "Código válido — sesión iniciada"); }
+  else $("mfa-res").innerHTML = badge("critical", "✕", c && (await totp(now)) === c ? "Ya usado (antirreplay)" : "Código incorrecto");
+};
+
+// ============================================================ navigation & boot
+function show(v) {
+  document.querySelectorAll(".nav-item").forEach((b) => b.classList.toggle("active", b.dataset.view === v));
+  document.querySelectorAll("main > section").forEach((s) => (s.hidden = s.id !== "v-" + v));
+  if (v === "proxy") { renderRules(); renderNav(); if (!$("t-verdict").innerHTML) runTester(); }
+  if (v === "devices") renderDevices();
+  if (v === "wan") renderWans();
+  if (v === "reports" && !lastReport) genReport();
+  if (v === "dash") renderDash();
+  history.replaceState(null, "", "#" + v);
+}
+$("t-dev").innerHTML = devices.filter((d) => d.vlan !== 20).slice(0, 120).concat(devices.filter((d) => d.status !== "authorized")).filter((d, i, a) => a.indexOf(d) === i)
+  .map((d) => `<option value="${d.id}">${d.host} · ${d.ip}${GROUPS.ventas(d.ip) ? " · grupo ventas" : GROUPS.gerencia(d.ip) ? " · grupo gerencia" : ""}${d.status !== "authorized" ? " · " + d.status : ""}</option>`).join("");
+$("t-dev").value = devices.find((d) => GROUPS.ventas(d.ip) && d.status === "authorized").id;
+$("t-day").value = String(Math.min(5, Math.max(1, new Date().getDay() || 1)));
+for (let i = 0; i < 30; i++) tick();
+pushEvent("config.applied", "info", "Configuración v7 aplicada"); pushEvent("device.unknown", "warning", "Nuevo equipo desconocido aa:bb:cc:00:01:0a", "192.168.30.10");
+pushEvent("ids.alert", "warning", "ET SCAN Nmap Scripting Engine (detectado)", "192.168.10.35");
+renderQuarantine(); renderHa(); renderRules();
+show((location.hash || "#dash").slice(1).replace(/[^a-z]/g, "") || "dash");
+setInterval(tick, 2000); setInterval(notifyTick, 1000); setInterval(mfaTick, 1000); mfaTick();
+window.addEventListener("resize", () => renderDash());
+</script>
+</body>
+</html>

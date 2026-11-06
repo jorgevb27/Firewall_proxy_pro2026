@@ -1,0 +1,13 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+build/
+dist/
+backend/tests/devserver.db
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/next-env.d.ts

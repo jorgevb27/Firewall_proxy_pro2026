@@ -1,0 +1,17 @@
+# Long-term metrics (spec §46, §52). The API exposes current values at /metrics; Prometheus keeps
+# the history. Enable with: docker compose --profile observability up -d
+global:
+  scrape_interval: 15s
+  evaluation_interval: 30s
+
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+scrape_configs:
+  - job_name: fwpro
+    metrics_path: /metrics
+    authorization:
+      type: Bearer
+      credentials_file: /etc/prometheus/metrics_token
+    static_configs:
+      - targets: ["api:8000"]

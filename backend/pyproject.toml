@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fwpro"
+version = "0.1.0"
+description = "Sistema PRO - enterprise firewall, multi-WAN and network security platform"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.110",
+    "uvicorn[standard]>=0.29",
+    "pydantic>=2.6",
+    "pydantic-settings>=2.2",
+    "sqlalchemy>=2.0",
+    "psycopg[binary]>=3.1",
+    "alembic>=1.13",
+    "pyjwt>=2.8",
+    "httpx>=0.27",
+    "cryptography>=42",  # notification credentials encrypted at rest
+    "reportlab>=4.1",  # PDF reports
+    "segno>=1.6",  # MFA enrollment QR code (SVG, pure Python)
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pypdf>=4"]
+
+[project.scripts]
+fwpro-agent = "fwpro.agent.main:main"
+fwpro-admin = "fwpro.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["fwpro*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-m 'not integration'"  # run the kernel tests with: pytest -m integration
+markers = ["integration: requires Docker with a Linux engine (nft -c in a container)"]
