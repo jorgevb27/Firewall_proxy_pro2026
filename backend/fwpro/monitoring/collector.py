@@ -242,6 +242,8 @@ class MetricsCollector:
             out["proxy"] = readers.unit_active(self.runner, "squid.service")
         if state.dns.enabled:
             out["dns"] = readers.unit_active(self.runner, "unbound.service")
+        if state.dhcp.enabled:
+            out["dhcp"] = readers.unit_active(self.runner, "fwpro-dhcp.service")
         return out
 
     # ------------------------------------------------------------------ alerts

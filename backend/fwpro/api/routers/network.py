@@ -14,7 +14,7 @@ from fwpro.audit import service as audit
 from fwpro.database import settings as settings_repo
 from fwpro.database.models import User
 from fwpro.state.models import (
-    AntivirusSettings, DnsSettings, FirewallSettings, MonitoringSettings, MultiWanPolicy, ProxySettings,
+    AntivirusSettings, DhcpSettings, DnsSettings, FirewallSettings, MonitoringSettings, MultiWanPolicy, ProxySettings,
     RansomwareSettings, SandboxSettings, SecuritySettings,
 )
 
@@ -76,6 +76,7 @@ _settings_endpoints("/api/firewall/settings", settings_repo.FIREWALL, FirewallSe
 _settings_endpoints("/api/multiwan/policy", settings_repo.MULTIWAN, MultiWanPolicy, "network:write", default=MultiWanPolicy)
 _settings_endpoints("/api/proxy/settings", settings_repo.PROXY, ProxySettings, "firewall:write", default=ProxySettings)
 _settings_endpoints("/api/dns/settings", settings_repo.DNS, DnsSettings, "firewall:write", default=DnsSettings)
+_settings_endpoints("/api/dhcp/settings", settings_repo.DHCP, DhcpSettings, "network:write", default=DhcpSettings)
 _settings_endpoints("/api/monitoring/settings", settings_repo.MONITORING, MonitoringSettings, "network:write", default=MonitoringSettings)
 _settings_endpoints("/api/security/settings", settings_repo.SECURITY, SecuritySettings, "security:write", default=SecuritySettings)
 _settings_endpoints("/api/antivirus/settings", settings_repo.ANTIVIRUS, AntivirusSettings, "security:write", default=AntivirusSettings)

@@ -28,6 +28,7 @@ from fwpro.state.models import (
     Ioc,
     SandboxSettings,
     Application,
+    DhcpSettings,
     DnsSettings,
     DomainList,
     ProxyRule,
@@ -92,6 +93,7 @@ def build_desired_state(session: Session, version: int = 0) -> DesiredState:
     data["multiwan"] = settings_repo.get_raw(session, settings_repo.MULTIWAN) or MultiWanPolicy().model_dump(mode="json")
     data["proxy"] = settings_repo.get_raw(session, settings_repo.PROXY) or ProxySettings().model_dump(mode="json")
     data["dns"] = settings_repo.get_raw(session, settings_repo.DNS) or DnsSettings().model_dump(mode="json")
+    data["dhcp"] = settings_repo.get_raw(session, settings_repo.DHCP) or DhcpSettings().model_dump(mode="json")
     data["monitoring"] = settings_repo.get_raw(session, settings_repo.MONITORING) or MonitoringSettings().model_dump(mode="json")
     data["security"] = settings_repo.get_raw(session, settings_repo.SECURITY) or SecuritySettings().model_dump(mode="json")
     data["antivirus"] = settings_repo.get_raw(session, settings_repo.ANTIVIRUS) or AntivirusSettings().model_dump(mode="json")
@@ -121,6 +123,7 @@ def restore_config(session: Session, state: DesiredState) -> None:
     settings_repo.put_model(session, settings_repo.MULTIWAN, state.multiwan)
     settings_repo.put_model(session, settings_repo.PROXY, state.proxy)
     settings_repo.put_model(session, settings_repo.DNS, state.dns)
+    settings_repo.put_model(session, settings_repo.DHCP, state.dhcp)
     settings_repo.put_model(session, settings_repo.MONITORING, state.monitoring)
     settings_repo.put_model(session, settings_repo.SECURITY, state.security)
     settings_repo.put_model(session, settings_repo.ANTIVIRUS, state.antivirus)

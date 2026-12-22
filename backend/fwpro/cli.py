@@ -99,6 +99,26 @@ def cmd_reset_mfa(args: argparse.Namespace) -> None:
     print(f"MFA removed for {args.username}; they must enroll again if the policy requires it")
 
 
+def cmd_set_password(args: argparse.Namespace) -> None:
+    """Emergency access: forgotten password. Ends the user's sessions and clears the lockout."""
+    password = os.environ.get("FWPRO_NEW_PASSWORD") or getpass.getpass("New password (min 12 chars): ")
+    with _session() as s:
+        u = s.scalar(select(User).where(User.username == args.username))
+        if u is None:
+            sys.exit(f"no user {args.username}")
+        try:
+            u.password_hash = hash_password(password)
+        except ValueError as exc:
+            sys.exit(str(exc))
+        u.failed_logins, u.locked_until = 0, None
+        u.token_version += 1
+        from fwpro.audit import service as audit
+
+        audit.record(s, username="fwpro-admin", action="user.password_reset", target=f"user:{u.username}", detail="console")
+        s.commit()
+    print(f"password changed for {args.username}; their sessions were closed")
+
+
 def cmd_migrate(_: argparse.Namespace) -> None:
     from alembic import command
     from alembic.config import Config
@@ -131,6 +151,10 @@ def main(argv: list[str] | None = None) -> None:
     p = sub.add_parser("reset-mfa", help="remove a user's MFA (console emergency access)")
     p.add_argument("username")
     p.set_defaults(func=cmd_reset_mfa)
+
+    p = sub.add_parser("set-password", help="set a user's password (prompt or FWPRO_NEW_PASSWORD)")
+    p.add_argument("username")
+    p.set_defaults(func=cmd_set_password)
 
     p = sub.add_parser("migrate", help="apply database migrations")
     p.set_defaults(func=cmd_migrate)

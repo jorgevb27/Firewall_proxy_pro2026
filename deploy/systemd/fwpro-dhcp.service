@@ -1,0 +1,24 @@
+[Unit]
+Description=Sistema PRO DHCP server (dnsmasq, DHCP only)
+# Started and stopped by fwpro-agent according to the applied configuration: do not enable it.
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+# forking: dnsmasq reports start errors (port in use, bad configuration) before detaching.
+Type=forking
+RuntimeDirectory=fwpro-dhcp
+StateDirectory=fwpro-dhcp
+PIDFile=/run/fwpro-dhcp/dnsmasq.pid
+ExecStart=/usr/sbin/dnsmasq --conf-file=/etc/fwpro-dhcp/dhcp.conf --pid-file=/run/fwpro-dhcp/dnsmasq.pid
+Restart=on-failure
+RestartSec=2
+
+CapabilityBoundingSet=CAP_NET_ADMIN CAP_NET_RAW CAP_NET_BIND_SERVICE CAP_SETUID CAP_SETGID CAP_CHOWN CAP_DAC_OVERRIDE
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes

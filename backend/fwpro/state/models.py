@@ -551,6 +551,23 @@ class DnsSettings(_Model):
     local_records: list[LocalRecord] = Field(default_factory=list)
 
 
+class DhcpScope(_Model):
+    """Dynamic range served on one LAN. The router option is always the LAN gateway."""
+
+    lan: Slug
+    start: IPv4Address
+    end: IPv4Address
+    lease_hours: int = Field(default=12, ge=1, le=720)
+    dns: list[IPv4Address] = Field(default_factory=list, max_length=4)  # empty = the gateway if DNS is enabled
+
+
+class DhcpSettings(_Model):
+    """DHCP server for the LANs (dnsmasq). Devices with a reserved IP always receive it."""
+
+    enabled: bool = False
+    scopes: list[DhcpScope] = Field(default_factory=list)
+
+
 class MonitoringSettings(_Model):
     """Resource thresholds and sampling (spec §59). Evaluated by the agent, so alerts keep working
     when the dashboard is down."""
@@ -833,7 +850,7 @@ class HaSettings(_Model):
         return self.primary_sync if node == HaNode.PRIMARY else self.secondary_sync
 
 
-SCHEMA_VERSION = 7
+SCHEMA_VERSION = 8
 
 
 class DesiredState(_Model):
@@ -859,6 +876,7 @@ class DesiredState(_Model):
     proxy_rules: list[ProxyRule] = Field(default_factory=list)
     proxy: ProxySettings = Field(default_factory=ProxySettings)
     dns: DnsSettings = Field(default_factory=DnsSettings)
+    dhcp: DhcpSettings = Field(default_factory=DhcpSettings)
     # phase 3
     monitoring: MonitoringSettings = Field(default_factory=MonitoringSettings)
     # phase 4

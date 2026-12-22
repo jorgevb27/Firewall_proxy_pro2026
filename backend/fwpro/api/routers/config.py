@@ -14,6 +14,7 @@ from fwpro.audit import service as audit
 from fwpro.backup import versions
 from fwpro.backup.builder import MissingSettings, build_desired_state
 from fwpro.database.models import ConfigVersion, User
+from fwpro.dhcp.dnsmasq import render_dhcp
 from fwpro.dns.unbound import render_unbound
 from fwpro.firewall.compiler import compile_nftables
 from fwpro.proxy.squid import render_squid
@@ -69,6 +70,7 @@ def preview(_: User = Depends(require("config:read")), session: Session = Depend
         "services": {
             "proxy": render_squid(state).files if state.proxy.enabled and not errors else None,
             "dns": render_unbound(state) if state.dns.enabled and not errors else None,
+            "dhcp": render_dhcp(state) if state.dhcp.enabled and not errors else None,
         },
         "state": state.model_dump(mode="json"),
     }

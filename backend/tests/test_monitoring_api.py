@@ -186,3 +186,12 @@ def test_monitoring_settings(client, login):
     assert client.get("/api/monitoring/settings", headers=h).json()["cpu_pct"] == 90
     assert client.put("/api/monitoring/settings", json={"cpu_pct": 75, "temperature_c": 70}, headers=h).status_code == 200
     assert client.put("/api/monitoring/settings", json={"cpu_pct": 150}, headers=h).status_code == 422
+
+
+def test_system_interfaces_hides_virtual_ones(client, login, agent):
+    h = login()
+    agent.interfaces = lambda: [{"name": n, "up": n != "enp1s0"} for n in
+                                ("br-f03cdb0cebdd", "docker0", "enp1s0", "enp2s0", "lo", "vethb4ed759")]
+    assert client.get("/api/system/interfaces", headers=h).json() == [
+        {"name": "enp1s0", "up": False}, {"name": "enp2s0", "up": True}]
+    assert client.get("/api/system/interfaces").status_code == 401

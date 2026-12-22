@@ -187,6 +187,8 @@ def _phase2_errors(state: DesiredState, roles: dict) -> list[str]:
 
     refs("DNS settings", lists_=state.dns.blocked_domain_lists, apps_=state.dns.blocked_applications)
 
+    errors += _dhcp_errors(state)
+
     # Services
     if state.proxy.enabled and not (state.interfaces_with_role(InterfaceRole.LAN) and state.lans):
         errors.append("the proxy needs at least one LAN interface and one LAN network")
@@ -207,6 +209,37 @@ def _phase2_errors(state: DesiredState, roles: dict) -> list[str]:
         if clash:
             errors.append(f"proxy ports {sorted(clash)} collide with management ports")
     errors += _ha_errors(state, roles)
+    return errors
+
+
+def _dhcp_errors(state: DesiredState) -> list[str]:
+    dhcp = state.dhcp
+    if not dhcp.enabled:
+        return []
+    errors: list[str] = []
+    if not dhcp.scopes:
+        errors.append("DHCP is enabled but no LAN has an address range")
+    if not state.firewall.allow_lan_dhcp:
+        errors.append("DHCP requires firewall.allow_lan_dhcp")
+    if state.ha.enabled:
+        errors.append("DHCP is not supported with high availability: both nodes would hand out addresses")
+    for name in _duplicates(s.lan for s in dhcp.scopes):
+        errors.append(f"DHCP: LAN {name} has more than one range")
+    lans = {lan.name: lan for lan in state.lans}
+    for s in dhcp.scopes:
+        lan = lans.get(s.lan)
+        if lan is None:
+            errors.append(f"DHCP: LAN {s.lan} does not exist")
+            continue
+        net = lan.network
+        if s.start not in net or s.end not in net:
+            errors.append(f"DHCP {s.lan}: range {s.start}-{s.end} is outside {net}")
+        elif s.start > s.end:
+            errors.append(f"DHCP {s.lan}: range {s.start}-{s.end} is reversed")
+        elif s.start == net.network_address or s.end == net.broadcast_address:
+            errors.append(f"DHCP {s.lan}: the range includes the network or broadcast address")
+        elif s.start <= lan.gateway <= s.end:
+            errors.append(f"DHCP {s.lan}: the range includes the gateway {lan.gateway}")
     return errors
 
 

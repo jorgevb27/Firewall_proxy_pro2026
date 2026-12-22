@@ -30,6 +30,47 @@ function RecoveryCodes({ codes }: { codes: string[] }) {
   );
 }
 
+function PasswordForm({ onDone }: { onDone: (msg: string) => void }) {
+  const empty = { current: "", next: "", repeat: "" };
+  const [f, setF] = useState(empty);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (f.next.length < 12) { setError("La contraseña nueva debe tener al menos 12 caracteres."); return; }
+    if (f.next !== f.repeat) { setError("Las dos contraseñas nuevas no coinciden."); return; }
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await api<{ access_token: string }>("/api/auth/password", { method: "POST", json: { current_password: f.current, new_password: f.next } });
+      setToken(r.access_token);  // the change ends every other session
+      setF(empty);
+      onDone("Contraseña cambiada. Las demás sesiones se han cerrado.");
+    } catch (x) {
+      const status = x instanceof ApiError ? x.status : 0;
+      setError(status === 401 ? "La contraseña actual no es correcta."
+        : status === 409 ? "La contraseña nueva debe ser distinta de la actual."
+        : status === 423 ? "Demasiados intentos fallidos: espera unos minutos." : errText(x));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form className="panel" onSubmit={submit}>
+      <h2>Cambiar contraseña</h2>
+      <div className="grid cols-3">
+        <label className="field">Contraseña actual<input type="password" autoComplete="current-password" value={f.current} onChange={(e) => setF({ ...f, current: e.target.value })} required /></label>
+        <label className="field">Contraseña nueva (mínimo 12 caracteres)<input type="password" autoComplete="new-password" value={f.next} onChange={(e) => setF({ ...f, next: e.target.value })} required /></label>
+        <label className="field">Repetir contraseña nueva<input type="password" autoComplete="new-password" value={f.repeat} onChange={(e) => setF({ ...f, repeat: e.target.value })} required /></label>
+      </div>
+      {error && <p className="error" role="alert">{error}</p>}
+      <button className="btn primary" disabled={busy}>{busy ? "Cambiando…" : "Cambiar contraseña"}</button>
+    </form>
+  );
+}
+
 function Account({ enrolling }: { enrolling: boolean }) {
   const router = useRouter();
   const [st, setSt] = useState<MfaStatus | null>(null);
@@ -99,6 +140,7 @@ function Account({ enrolling }: { enrolling: boolean }) {
       )}
       {codes && <RecoveryCodes codes={codes} />}
       {codes && enrolling && <button className="btn primary" onClick={() => router.replace("/")}>Ir al dashboard</button>}
+      {!enrolling && <PasswordForm onDone={setMsg} />}
       <section className="grid cols-2-1">
         <div className="panel">
           <h2>Verificación en dos pasos (MFA)

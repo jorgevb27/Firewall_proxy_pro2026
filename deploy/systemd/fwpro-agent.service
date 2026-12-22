@@ -31,6 +31,8 @@ PrivateTmp=yes
 ReadWritePaths=/var/lib/fwpro /run/fwpro /etc/squid /etc/unbound/unbound.conf.d /etc/suricata/fwpro /etc/systemd/system/suricata.service.d /var/lib/suricata /var/lib/squid
 # HA (optional, phase 8): '-' = ignored when the directory does not exist (single node)
 ReadWritePaths=-/etc/keepalived -/etc/conntrackd
+# DHCP server (dnsmasq)
+ReadWritePaths=-/etc/fwpro-dhcp
 ProtectKernelModules=yes
 ProtectControlGroups=yes
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK AF_PACKET

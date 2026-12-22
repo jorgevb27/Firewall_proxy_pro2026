@@ -45,6 +45,15 @@ class DemoAgent:
     def _wave(self, base, amp, period, t):
         return max(0.0, base + amp * math.sin(t / period) + random.uniform(-amp, amp) * 0.3)
 
+    def interfaces(self) -> list[dict]:
+        return [{"name": n, "up": n != "wan3"} for n in ("lan0", "wan1", "wan2", "wan3")]
+
+    def dhcp_leases(self) -> dict:
+        t = int(time.time()) + 30000
+        return {"active": True, "leases": [
+            {"expires": t, "mac": "aa:bb:cc:00:00:14", "ip": "192.168.10.20", "hostname": "PC-VENTAS-14"},
+            {"expires": t, "mac": "aa:bb:cc:00:02:01", "ip": "192.168.10.150", "hostname": "movil-nuevo"}]}
+
     def metrics_current(self) -> dict:
         t = time.time()
         down1, down2 = self._wave(110e6, 30e6, 60, t), self._wave(70e6, 20e6, 45, t)

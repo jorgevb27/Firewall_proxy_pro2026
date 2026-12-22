@@ -10,9 +10,30 @@ type Status = { pending: boolean; applied_version: number | null; error: string 
 
 export const configChanged = () => window.dispatchEvent(new Event("fwpro:config-changed"));
 
+// Every page mounts its own bar: the unconfirmed apply is kept here so that changing page does not
+// lose the "Confirmar" button (the gateway would then revert on its own).
+type Awaiting = { version: number; deadline: number };
+const AWAIT_KEY = "fwpro.awaiting";
+function readAwaiting(): Awaiting | null {
+  try {
+    const a = JSON.parse(sessionStorage.getItem(AWAIT_KEY) ?? "null") as Awaiting | null;
+    return a && a.deadline > Date.now() ? a : null;
+  } catch {
+    return null;
+  }
+}
+function storeAwaiting(a: Awaiting | null): void {
+  try {
+    if (a) sessionStorage.setItem(AWAIT_KEY, JSON.stringify(a));
+    else sessionStorage.removeItem(AWAIT_KEY);
+  } catch {
+    /* storage unavailable */
+  }
+}
+
 export function PendingBar() {
   const [status, setStatus] = useState<Status | null>(null);
-  const [awaiting, setAwaiting] = useState<{ version: number; deadline: number } | null>(null);
+  const [awaiting, setAwaiting] = useState<Awaiting | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [now, setNow] = useState(Date.now());
@@ -21,7 +42,10 @@ export function PendingBar() {
     api<Status>("/api/config/status").then(setStatus).catch(() => setStatus(null));
   }, []);
 
+  const track = (a: Awaiting | null) => { storeAwaiting(a); setNow(Date.now()); setAwaiting(a); };
+
   useEffect(() => {
+    setAwaiting(readAwaiting());
     load();
     window.addEventListener("fwpro:config-changed", load);
     return () => window.removeEventListener("fwpro:config-changed", load);
@@ -33,6 +57,14 @@ export function PendingBar() {
     return () => clearInterval(t);
   }, [awaiting]);
 
+  useEffect(() => {
+    if (!awaiting || busy || now < awaiting.deadline) return;
+    storeAwaiting(null);
+    setAwaiting(null);
+    setMessage(`La versión ${awaiting.version} no se confirmó a tiempo: el gateway ha vuelto a la configuración anterior.`);
+    load();
+  }, [awaiting, busy, now, load]);
+
   const apply = async () => {
     setBusy(true);
     setMessage(null);
@@ -40,7 +72,7 @@ export function PendingBar() {
       const v = await api<{ version: number; status: string; result: { error?: string } | null }>("/api/config/apply", {
         method: "POST", json: { comment: "dashboard", confirm_timeout_s: 120 },
       });
-      if (v.status === "applied") setAwaiting({ version: v.version, deadline: Date.now() + 120000 });
+      if (v.status === "applied") track({ version: v.version, deadline: Date.now() + 120000 });
       else setMessage(`La versión ${v.version} no se aplicó: ${v.result?.error ?? v.status}`);
     } catch (e) {
       const detail = e instanceof ApiError ? (e.detail as { errors?: string[] })?.errors?.join("; ") ?? e.message : String(e);
@@ -55,7 +87,7 @@ export function PendingBar() {
     setBusy(true);
     try {
       await api("/api/config/confirm", { method: "POST" });
-      setAwaiting(null);
+      track(null);
       setMessage("Configuración confirmada.");
     } catch (e) {
       setMessage(`No se pudo confirmar: ${e instanceof Error ? e.message : e}`);

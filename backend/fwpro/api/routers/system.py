@@ -1,6 +1,6 @@
 """System administration (phase 8): security policy, data retention, users without MFA, HA status."""
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -50,6 +50,19 @@ def _safe(fn) -> dict:  # noqa: ANN001
         return fn()
     except AgentUnavailable as exc:
         return {"error": str(exc)}
+
+
+VIRTUAL_IFACES = ("lo", "veth", "br-", "docker", "ifb", "virbr", "tun", "tap")
+
+
+@router.get("/interfaces")
+def system_interfaces(_: User = Depends(require("network:read")), c: AppContext = Depends(ctx)) -> list[dict]:
+    """Network cards of the gateway (from the agent), so the dashboard can offer them in a list."""
+    try:
+        found = c.agent.interfaces()
+    except AgentUnavailable as exc:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(exc)) from exc
+    return [i for i in found if not i["name"].startswith(VIRTUAL_IFACES)]
 
 
 @router.get("/ha")

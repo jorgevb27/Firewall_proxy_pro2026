@@ -42,7 +42,7 @@ log "installing system packages"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -q
 apt-get install -y -q nftables iproute2 iputils-ping conntrack python3 python3-venv python3-pip ca-certificates openssl \
-  squid-openssl unbound
+  squid-openssl unbound dnsmasq-base
 
 for svc in ufw firewalld; do
   if systemctl is-active --quiet "$svc" 2>/dev/null; then
@@ -202,6 +202,8 @@ EOF
 systemctl disable --now squid.service unbound.service 2>/dev/null || true
 
 log "installing systemd unit"
+install -d -m 0755 /etc/fwpro-dhcp
+install -m 0644 "$SRC/deploy/systemd/fwpro-dhcp.service" /etc/systemd/system/fwpro-dhcp.service  # started by the agent
 install -m 0644 "$SRC/deploy/systemd/fwpro-agent.service" /etc/systemd/system/fwpro-agent.service
 systemctl daemon-reload
 systemctl enable --now fwpro-agent.service

@@ -13,6 +13,7 @@ from pathlib import Path
 
 from fwpro.agent.runner import CommandError, CommandRunner, check
 from fwpro.agent.store import atomic_write
+from fwpro.dhcp.dnsmasq import DHCP_CONF, DHCP_UNIT, render_dhcp
 from fwpro.dns.unbound import UNBOUND_CONF, render_unbound
 from fwpro.multiwan.policy import WanRuntime
 from fwpro.proxy.squid import (
@@ -57,6 +58,14 @@ def service_specs(state: DesiredState, runtime: WanRuntime | None = None, node: 
             enabled=state.dns.enabled,
             render=lambda root: render_unbound(state, conf_path=root + UNBOUND_CONF),
             check_cmd=lambda root: ["unbound-checkconf", root + UNBOUND_CONF],
+        ),
+        ServiceSpec(
+            name="dhcp",
+            unit=DHCP_UNIT,
+            enabled=state.dhcp.enabled,
+            render=lambda root: render_dhcp(state, conf_path=root + DHCP_CONF),
+            check_cmd=lambda root: ["dnsmasq", "--test", f"--conf-file={root}{DHCP_CONF}"],
+            restart_on_change=True,  # dnsmasq does not re-read its configuration on reload; leases are on disk
         ),
         ServiceSpec(
             name="proxy",

@@ -14,7 +14,7 @@ from fwpro.core.events import Event, Severity
 from fwpro.core.secretbox import SecretBoxError
 from fwpro.database.models import User
 from fwpro.security import policy, totp
-from fwpro.security.passwords import DUMMY_HASH, verify_password
+from fwpro.security.passwords import DUMMY_HASH, MIN_PASSWORD_LENGTH, hash_password, verify_password
 from fwpro.security.tokens import ENROLL, MFA, create_token
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -193,6 +193,32 @@ def logout_all(request: Request, user: User = Depends(current_user), session: Se
     db_user.token_version += 1
     audit.record(session, username=user.username, source_ip=client_ip(request), action="auth.logout_all", target="user")
     session.commit()
+
+
+class PasswordChange(BaseModel):
+    current_password: str = Field(min_length=1, max_length=256)
+    new_password: str = Field(min_length=MIN_PASSWORD_LENGTH, max_length=256)
+
+
+@router.post("/password", response_model=TokenResponse, response_model_exclude_none=True)
+def change_password(body: PasswordChange, request: Request, user: User = Depends(current_user),
+                    session: Session = Depends(get_session), c: AppContext = Depends(ctx)):
+    """Change the own password. Every other session ends; this one continues with the returned token."""
+    ip = client_ip(request)
+    db_user = session.get(User, user.id)
+    if _locked(db_user):
+        raise HTTPException(status.HTTP_423_LOCKED, "account temporarily locked")
+    if not verify_password(body.current_password, db_user.password_hash):
+        _fail(session, db_user, ip, c, "password change")
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "invalid current password")
+    if body.new_password == body.current_password:
+        raise HTTPException(status.HTTP_409_CONFLICT, "the new password must be different")
+    db_user.password_hash = hash_password(body.new_password)
+    db_user.failed_logins = 0
+    db_user.token_version += 1
+    audit.record(session, username=db_user.username, source_ip=ip, action="auth.password_change", target="user")
+    session.commit()
+    return _session_token(c, db_user)
 
 
 # ---------------------------------------------------------------------------- MFA self-service

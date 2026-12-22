@@ -12,6 +12,7 @@ from enum import StrEnum
 
 from fwpro.agent.runner import CommandError, CommandRunner, check
 from fwpro.agent.services import ServiceError, ServiceManager, service_specs
+from fwpro.dhcp.dnsmasq import DHCP_CONF
 from fwpro.dns.unbound import UNBOUND_CONF
 from fwpro.proxy.squid import SQUID_CONF
 from fwpro.shaping.tc import apply_shaping, compile_shaping, verify_shaping
@@ -142,7 +143,7 @@ class Applier:
         }.items():
             res = self.runner.run(args)
             files[name] = res.stdout if res.ok else json.dumps({"error": res.stderr})
-        for path in (SQUID_CONF, UNBOUND_CONF):
+        for path in (SQUID_CONF, UNBOUND_CONF, DHCP_CONF):
             real = self.services._real(path)
             if real.exists():
                 files[real.name] = real.read_text(encoding="utf-8")

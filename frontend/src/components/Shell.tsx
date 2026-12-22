@@ -9,6 +9,9 @@ import { PendingBar } from "./PendingBar";
 
 const NAV: { href: string; label: string; icon: string; phase?: number }[] = [
   { href: "/", label: "Dashboard", icon: "⌂" },
+  { href: "/setup/", label: "Configurar red", icon: "⚒" },
+  { href: "/dhcp/", label: "Servidor DHCP", icon: "⇄" },
+  { href: "/services/", label: "Proxy, DNS e IDS", icon: "⛭" },
   { href: "/monitoring/", label: "Monitoreo en tiempo real", icon: "◉" },
   { href: "/devices/", label: "Equipos", icon: "▭" },
   { href: "/wan/", label: "Multi-WAN", icon: "⇆" },
@@ -21,6 +24,7 @@ const NAV: { href: string; label: string; icon: string; phase?: number }[] = [
   { href: "/notifications/", label: "Notificaciones", icon: "✉" },
   { href: "/reports/", label: "Reportes", icon: "▤" },
   { href: "/system/", label: "Sistema y HA", icon: "⚙" },
+  { href: "/account/", label: "Mi cuenta", icon: "☺" },
 ];
 
 function TopBar() {

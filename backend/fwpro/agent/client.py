@@ -74,6 +74,12 @@ class AgentClient:
     def navigation_usage(self, minutes: int = 60) -> dict:
         return self._call("GET", "/navigation/usage", params={"minutes": minutes})
 
+    def interfaces(self) -> list[dict]:
+        return self._call("GET", "/interfaces")
+
+    def dhcp_leases(self) -> dict:
+        return self._call("GET", "/dhcp/leases")
+
     def metrics_current(self) -> dict:
         return self._call("GET", "/metrics/current")
 

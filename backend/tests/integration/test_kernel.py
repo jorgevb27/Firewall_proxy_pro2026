@@ -81,6 +81,12 @@ def test_real_vlans_squid_and_unbound(image):
     assert "ALL SERVICE SCENARIOS PASSED" in res.stdout
 
 
+def test_real_dhcp_server(image):
+    res = _run(image, "dhcp_scenario.py", privileged=True)
+    assert res.returncode == 0, res.stdout + res.stderr
+    assert "ALL DHCP SCENARIOS PASSED" in res.stdout
+
+
 def test_scale_and_throughput(image):
     res = _run(image, "scale_scenario.py", privileged=True)
     assert res.returncode == 0, res.stdout + res.stderr

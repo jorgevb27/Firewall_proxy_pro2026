@@ -7,7 +7,7 @@ RUN echo "deb http://deb.debian.org/debian bookworm-backports main" > /etc/apt/s
     && apt-get update \
     && apt-get install -y --no-install-recommends nftables iproute2 iputils-ping conntrack python3 python3-pip \
        squid-openssl unbound openssl ca-certificates clamav-daemon samba smbclient \
-       iperf3 keepalived conntrackd \
+       iperf3 keepalived conntrackd dnsmasq-base udhcpc \
     && apt-get install -y --no-install-recommends -t bookworm-backports suricata \
     && rm -rf /var/lib/apt/lists/* \
     && pip3 install --no-cache-dir --break-system-packages "pydantic>=2.6"

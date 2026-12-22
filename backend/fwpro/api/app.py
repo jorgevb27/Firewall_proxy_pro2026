@@ -18,7 +18,7 @@ from fwpro import __version__
 from fwpro.agent.client import AgentClient, AgentUnavailable
 from fwpro.api.deps import AppContext
 from fwpro.api.routers import (
-    antivirus, auth, config, config_items, devices, ioc, logs, monitoring, navigation, network, notifications, realtime, reports,
+    antivirus, auth, config, config_items, devices, dhcp, ioc, logs, monitoring, navigation, network, notifications, realtime, reports,
     security, system, users,
 )
 from fwpro.core.config import Settings, get_settings
@@ -212,6 +212,7 @@ def create_app(
     for r in config_items.routers:
         app.include_router(r)
     app.include_router(devices.router)
+    app.include_router(dhcp.router)
     app.include_router(config.router)
     app.include_router(logs.router)
     return app

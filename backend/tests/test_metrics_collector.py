@@ -157,3 +157,18 @@ def test_history_window(tmp_path):
         clock.t += 600
     assert len(col.history_since(25)) == 2  # samples at +1200 s and +1800 s; now is +2400 s
     assert "principal" in col.history[-1]["wans"]
+
+
+def test_agent_lists_interfaces_before_any_configuration():
+    from types import SimpleNamespace
+
+    from fastapi.testclient import TestClient
+
+    from fwpro.agent.api import create_agent_app
+
+    raw = '[{"ifname":"enp2s0","operstate":"UP","flags":["UP"]},{"ifname":"enp1s0","operstate":"DOWN","flags":[]}]'
+    runner = SimpleNamespace(run=lambda args: SimpleNamespace(ok=True, stdout=raw))
+    client = TestClient(create_agent_app(SimpleNamespace(runner=runner), "t" * 40))
+    assert client.get("/interfaces").status_code == 401
+    r = client.get("/interfaces", headers={"Authorization": "Bearer " + "t" * 40})
+    assert r.json() == [{"name": "enp1s0", "up": False}, {"name": "enp2s0", "up": True}]

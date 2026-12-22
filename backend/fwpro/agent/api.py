@@ -9,6 +9,8 @@ from pydantic import BaseModel, Field
 
 from fwpro.agent.service import AgentService
 from fwpro.core.events import Severity
+from fwpro.dhcp.dnsmasq import DHCP_UNIT, LEASES, parse_leases
+from fwpro.monitoring.readers import read_interfaces, unit_active
 from fwpro.state.models import DesiredState
 
 
@@ -90,6 +92,18 @@ def create_agent_app(service: AgentService, token: str) -> FastAPI:
     @app.get("/navigation/usage")
     def navigation_usage(minutes: int = 60, top: int = 20) -> dict:
         return service.navigation.usage(minutes=min(max(minutes, 1), 24 * 60), top=min(top, 200))
+
+    @app.get("/interfaces")
+    def interfaces() -> list[dict]:
+        # Read live: the metrics sampler is idle until a first configuration is applied, and this
+        # list is needed precisely to create that first configuration.
+        return [{"name": n, "up": i.oper_up} for n, i in sorted(read_interfaces(service.runner).items())]
+
+    @app.get("/dhcp/leases")
+    def dhcp_leases() -> dict:
+        path = service.applier.services._real(LEASES)
+        text = path.read_text(encoding="utf-8", errors="replace") if path.exists() else ""
+        return {"active": unit_active(service.runner, DHCP_UNIT), "leases": parse_leases(text)}
 
     @app.get("/metrics/current")
     def metrics_current() -> dict:
