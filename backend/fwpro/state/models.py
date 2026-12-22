@@ -910,10 +910,10 @@ class DesiredState(_Model):
         g = self.group(name)
         if g is None:
             return []
-        out = [str(n) for n in g.networks]
         ips = {d.mac: d.ip for d in self.devices if d.ip is not None}
-        out += [f"{ips[m]}/32" for m in g.device_macs if m in ips]
-        return list(dict.fromkeys(out))
+        nets = list(dict.fromkeys([*g.networks, *(IPv4Network(ips[m]) for m in g.device_macs if m in ips)]))
+        # nftables rejects a set where one element contains another (a device inside a listed network).
+        return [str(n) for n in nets if not any(n != other and n.subnet_of(other) for other in nets)]
 
     def content_hash(self) -> str:
         """sha256 of the configuration content, ignoring version and timestamp.

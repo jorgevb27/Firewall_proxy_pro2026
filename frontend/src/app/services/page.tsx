@@ -6,16 +6,17 @@ import { StatusBadge } from "@/components/charts";
 import { configChanged } from "@/components/PendingBar";
 import { Shell } from "@/components/Shell";
 import { api } from "@/lib/api";
-import { errText, toList } from "@/lib/forms";
+import { errText, plain, toList, toNetwork } from "@/lib/forms";
 
 type Proxy = { enabled: boolean; explicit_port: number; transparent_http: boolean; https_sni_filter: boolean; default_action: string } & Record<string, unknown>;
 type Dns = { enabled: boolean; upstream: string[]; redirect_lan_dns: boolean; block_doh: boolean; blocked_domains: string[] } & Record<string, unknown>;
 type Sec = { ids_mode: string; ips_fail_open: boolean; response_mode: string } & Record<string, unknown>;
 type Rule = { id: number; order: number; action: string; domains: string[]; applications: string[]; domain_lists: string[]; src_networks: string[]; src_groups: string[]; schedule: string | null; enabled: boolean; comment: string };
 type App = { id: number; name: string };
+type Named = { groups: App[]; schedules: App[]; lists: App[] };
 
 const area = { background: "var(--panel-2)", color: "var(--text-primary)", border: "1px solid var(--border)", borderRadius: 8, padding: 8 };
-const EMPTY_RULE = { action: "deny", domains: "", application: "", networks: "", comment: "" };
+const EMPTY_RULE = { action: "deny", domains: "", application: "", list: "", networks: "", group: "", schedule: "", comment: "" };
 
 function Services() {
   const [proxy, setProxy] = useState<Proxy | null>(null);
@@ -25,6 +26,7 @@ function Services() {
   const [sec, setSec] = useState<Sec | null>(null);
   const [rules, setRules] = useState<Rule[]>([]);
   const [apps, setApps] = useState<App[]>([]);
+  const [named, setNamed] = useState<Named>({ groups: [], schedules: [], lists: [] });
   const [rule, setRule] = useState(EMPTY_RULE);
   const [ready, setReady] = useState(true);
   const [msg, setMsg] = useState<string | null>(null);
@@ -37,6 +39,8 @@ function Services() {
     api<Dns>("/api/dns/settings").then((d) => { setDns(d); setUpstream(d.upstream.join("\n")); setBlocked(d.blocked_domains.join("\n")); }).catch(fail);
     api<Sec>("/api/security/settings").then(setSec).catch(fail);
     api<App[]>("/api/applications").then(setApps).catch(() => {});
+    Promise.all([api<App[]>("/api/acl/groups"), api<App[]>("/api/acl/schedules"), api<App[]>("/api/domain-lists")])
+      .then(([groups, schedules, lists]) => setNamed({ groups, schedules, lists })).catch(() => {});
     api<unknown[]>("/api/lans").then((l) => setReady(l.length > 0)).catch(() => {});
     loadRules();
   }, [loadRules]);
@@ -59,11 +63,12 @@ function Services() {
   const addRule = (e: React.FormEvent) => {
     e.preventDefault();
     const domains = toList(rule.domains);
-    if (!domains.length && !rule.application) { setMsg("Escribe al menos un dominio o elige una aplicación."); return; }
+    if (!domains.length && !rule.application && !rule.list) { setMsg("Escribe al menos un dominio o elige una aplicación o una lista."); return; }
     void run("Regla añadida.", async () => {
       await api("/api/proxy/rules", { method: "POST", json: {
         order: rules.reduce((m, r) => Math.max(m, r.order), 90) + 10, action: rule.action, domains,
-        applications: rule.application ? [rule.application] : [], src_networks: toList(rule.networks), comment: rule.comment } });
+        applications: rule.application ? [rule.application] : [], src_networks: toList(rule.networks).map(toNetwork),
+        src_groups: rule.group ? [rule.group] : [], domain_lists: rule.list ? [rule.list] : [], schedule: rule.schedule || null, comment: plain(rule.comment) } });
       setRule(EMPTY_RULE);
     });
   };
@@ -99,7 +104,10 @@ function Services() {
             <label className="field">Acción<select value={rule.action} onChange={(e) => setRule({ ...rule, action: e.target.value })}><option value="deny">Bloquear</option><option value="allow">Permitir</option></select></label>
             <label className="field">Dominios<textarea rows={2} style={area} placeholder="facebook.com" value={rule.domains} onChange={(e) => setRule({ ...rule, domains: e.target.value })} /></label>
             <label className="field">Aplicación<select value={rule.application} onChange={(e) => setRule({ ...rule, application: e.target.value })}><option value="">Ninguna</option>{apps.map((a) => <option key={a.id}>{a.name}</option>)}</select></label>
-            <label className="field">Solo para (vacío = toda la red)<input placeholder="192.168.10.50/32" value={rule.networks} onChange={(e) => setRule({ ...rule, networks: e.target.value })} /></label>
+            <label className="field">Lista de dominios<select value={rule.list} onChange={(e) => setRule({ ...rule, list: e.target.value })}><option value="">Ninguna</option>{named.lists.map((a) => <option key={a.id}>{a.name}</option>)}</select></label>
+            <label className="field">Grupo<select value={rule.group} onChange={(e) => setRule({ ...rule, group: e.target.value })}><option value="">Toda la red</option>{named.groups.map((a) => <option key={a.id}>{a.name}</option>)}</select></label>
+            <label className="field">Horario<select value={rule.schedule} onChange={(e) => setRule({ ...rule, schedule: e.target.value })}><option value="">Siempre</option>{named.schedules.map((a) => <option key={a.id}>{a.name}</option>)}</select></label>
+            <label className="field">Solo para estas IP (vacío = todas)<input placeholder="192.168.10.50/32" value={rule.networks} onChange={(e) => setRule({ ...rule, networks: e.target.value })} /></label>
           </div>
           <div className="row"><input placeholder="comentario" maxLength={64} value={rule.comment} onChange={(e) => setRule({ ...rule, comment: e.target.value })} aria-label="Comentario" /><button className="btn primary" disabled={busy}>Añadir regla</button></div>
         </form>
@@ -115,7 +123,7 @@ function Services() {
             {!rules.length && <tr><td colSpan={7} className="unavailable">Sin reglas</td></tr>}
           </tbody>
         </table></div>
-        <p className="muted">Se aplica la primera regla que coincide, por orden. Necesitan el proxy habilitado.</p>
+        <p className="muted">Se aplica la primera regla que coincide, por orden. Necesitan el proxy habilitado. Si rellenas varios destinos (dominios, aplicación, lista) basta con que coincida uno. Crea antes los <Link className="link" href="/groups/">grupos y horarios</Link> y las <Link className="link" href="/lists/">listas de dominios</Link>.</p>
       </section>
 
       {dns && <section className="panel">

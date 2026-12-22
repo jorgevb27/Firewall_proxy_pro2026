@@ -65,6 +65,24 @@ class StateStore:
         if self.previous_path.exists():
             atomic_write(self.current_path, self.previous_path.read_text(encoding="utf-8"))
 
+    @property
+    def pristine_path(self) -> Path:
+        return self.state_dir / "pristine.json"
+
+    def pristine(self) -> dict | None:
+        """What the host looked like before fwpro touched it (see Applier._save_pristine)."""
+        if not self.pristine_path.exists():
+            return None
+        return json.loads(self.pristine_path.read_text(encoding="utf-8"))
+
+    def save_pristine(self, data: dict) -> None:
+        atomic_write(self.pristine_path, json.dumps(data))
+
+    def clear(self) -> None:
+        """Forget the only configuration ever applied: the agent boots again with nothing to apply."""
+        self.current_path.unlink(missing_ok=True)
+        self.pristine_path.unlink(missing_ok=True)
+
     def new_backup(self, files: dict[str, str]) -> Path:
         stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
         target = self.backup_dir / stamp

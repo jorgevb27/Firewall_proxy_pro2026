@@ -205,8 +205,11 @@ log "installing systemd unit"
 install -d -m 0755 /etc/fwpro-dhcp
 install -m 0644 "$SRC/deploy/systemd/fwpro-dhcp.service" /etc/systemd/system/fwpro-dhcp.service  # started by the agent
 install -m 0644 "$SRC/deploy/systemd/fwpro-agent.service" /etc/systemd/system/fwpro-agent.service
+install -m 0755 "$SRC/deploy/backup/pg_backup.sh" /usr/local/sbin/fwpro-backup
+sed "s|@SRC@|$SRC|" "$SRC/deploy/systemd/fwpro-backup.service" > /etc/systemd/system/fwpro-backup.service
+install -m 0644 "$SRC/deploy/systemd/fwpro-backup.timer" /etc/systemd/system/fwpro-backup.timer
 systemctl daemon-reload
-systemctl enable --now fwpro-agent.service
+systemctl enable --now fwpro-agent.service fwpro-backup.timer
 
 if [[ ! -f $SRC/.env ]]; then
   log "creating $SRC/.env with fresh secrets"

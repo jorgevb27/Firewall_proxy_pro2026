@@ -24,6 +24,7 @@ class FakeKernel:
         self.commands: list[tuple[tuple[str, ...], str | None]] = []
         self.fail_rules: list[FailRule] = []
         self.neighbors_json = "[]"
+        self.default_routes = ["default via 203.0.113.1 dev wan1 proto static"]
         self.stale_comment = False  # simulate a kernel that silently kept the old table
         self.links: dict[str, dict] = {
             n: {"ifname": n} for n in ("lo", "wan1", "wan2", "wan3", "lan.10", "lan.20", "lan.30", "trunk0")
@@ -58,6 +59,11 @@ class FakeKernel:
                 return CommandResult(tuple(args), 1, "", "No such file or directory")
             body = f'table inet fwpro {{\n\tcomment "{self.table_comment}"\n\tchain input {{\n\t\tcomment "rule:1"\n\t}}\n}}\n'
             return self._ok(args, body)
+        if args[:3] == ["nft", "delete", "table"]:
+            self.table_comment = None
+            return self._ok(args)
+        if args[:4] == ["ip", "route", "show", "default"]:
+            return self._ok(args, "".join(f"{r}\n" for r in self.default_routes))
         if args[:4] == ["nft", "-j", "list", "ruleset"]:
             return self._ok(args, '{"nftables": []}')
         if args[:4] == ["ip", "-j", "rule", "show"]:

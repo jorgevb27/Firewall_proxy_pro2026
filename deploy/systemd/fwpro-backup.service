@@ -1,0 +1,12 @@
+[Unit]
+Description=Sistema PRO daily database backup
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+# @SRC@ is replaced by install.sh with the directory of docker-compose.yml.
+ExecStart=/usr/local/sbin/fwpro-backup @SRC@ /var/backups/fwpro 30
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=30min

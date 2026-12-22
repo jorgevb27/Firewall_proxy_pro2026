@@ -1,0 +1,10 @@
+[Unit]
+Description=Sistema PRO daily database backup
+
+[Timer]
+OnCalendar=*-*-* 03:15:00
+# If the gateway was off at that time, run at the next boot.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

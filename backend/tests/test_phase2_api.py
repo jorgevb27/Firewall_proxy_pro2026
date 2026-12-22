@@ -80,3 +80,24 @@ def test_navigation_endpoint_enriches_hostname(client, login, agent):
 
 def test_navigation_requires_permission(client, login):
     assert client.get("/api/navigation").status_code == 401
+
+
+def test_objects_in_use_cannot_be_deleted_or_renamed(client, login):
+    h = login()
+    g = client.post("/api/acl/groups", json={"name": "ventas", "networks": ["192.168.10.64/26"]}, headers=h).json()
+    s = client.post("/api/acl/schedules", json={"name": "laboral", "days": ["Monday"], "start": "08:00", "end": "18:00"}, headers=h).json()
+    d = client.post("/api/domain-lists", json={"name": "redes", "domains": ["facebook.com"]}, headers=h).json()
+    fr = client.post("/api/firewall/rules", json={"src_group": "ventas", "schedule": "laboral", "action": "drop"}, headers=h).json()
+    pr = client.post("/api/proxy/rules", json={"src_groups": ["ventas"], "domain_lists": ["redes"], "action": "deny"}, headers=h).json()
+    client.put("/api/dns/settings", json={"blocked_domain_lists": ["redes"]}, headers=h)
+    r = client.delete(f"/api/acl/groups/{g['id']}", headers=h)
+    assert r.status_code == 409 and "firewall rule 1" in r.json()["detail"] and "proxy rule 1" in r.json()["detail"]
+    assert client.delete(f"/api/acl/schedules/{s['id']}", headers=h).status_code == 409
+    assert "DNS settings" in client.delete(f"/api/domain-lists/{d['id']}", headers=h).json()["detail"]
+    assert client.put(f"/api/acl/groups/{g['id']}", json={"name": "otro", "networks": ["192.168.10.64/26"]}, headers=h).status_code == 409
+    assert client.put(f"/api/acl/groups/{g['id']}", json={"name": "ventas", "networks": ["192.168.10.0/26"]}, headers=h).status_code == 200
+    client.delete(f"/api/firewall/rules/{fr['id']}", headers=h)
+    client.delete(f"/api/proxy/rules/{pr['id']}", headers=h)
+    client.put("/api/dns/settings", json={"blocked_domain_lists": []}, headers=h)
+    for path in (f"/api/acl/groups/{g['id']}", f"/api/acl/schedules/{s['id']}", f"/api/domain-lists/{d['id']}"):
+        assert client.delete(path, headers=h).status_code == 204

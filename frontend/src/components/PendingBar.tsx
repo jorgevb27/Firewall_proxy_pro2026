@@ -31,6 +31,13 @@ function storeAwaiting(a: Awaiting | null): void {
   }
 }
 
+export const awaitingConfirmation = () => readAwaiting() !== null;
+/** Another screen applied a version (e.g. a rollback): show the "Confirmar" countdown for it. */
+export function trackApply(version: number): void {
+  storeAwaiting({ version, deadline: Date.now() + 120000 });
+  window.dispatchEvent(new Event("fwpro:awaiting"));
+}
+
 export function PendingBar() {
   const [status, setStatus] = useState<Status | null>(null);
   const [awaiting, setAwaiting] = useState<Awaiting | null>(null);
@@ -47,8 +54,13 @@ export function PendingBar() {
   useEffect(() => {
     setAwaiting(readAwaiting());
     load();
+    const sync = () => { setMessage(null); setNow(Date.now()); setAwaiting(readAwaiting()); load(); };
     window.addEventListener("fwpro:config-changed", load);
-    return () => window.removeEventListener("fwpro:config-changed", load);
+    window.addEventListener("fwpro:awaiting", sync);
+    return () => {
+      window.removeEventListener("fwpro:config-changed", load);
+      window.removeEventListener("fwpro:awaiting", sync);
+    };
   }, [load]);
 
   useEffect(() => {
@@ -62,8 +74,8 @@ export function PendingBar() {
     storeAwaiting(null);
     setAwaiting(null);
     setMessage(`La versión ${awaiting.version} no se confirmó a tiempo: el gateway ha vuelto a la configuración anterior.`);
-    load();
-  }, [awaiting, busy, now, load]);
+    configChanged();
+  }, [awaiting, busy, now]);
 
   const apply = async () => {
     setBusy(true);
@@ -79,7 +91,7 @@ export function PendingBar() {
       setMessage(`No se pudo aplicar: ${detail}`);
     } finally {
       setBusy(false);
-      load();
+      configChanged();  // refreshes this bar and any screen that shows what is running
     }
   };
 
@@ -93,7 +105,7 @@ export function PendingBar() {
       setMessage(`No se pudo confirmar: ${e instanceof Error ? e.message : e}`);
     } finally {
       setBusy(false);
-      load();
+      configChanged();  // refreshes this bar and any screen that shows what is running
     }
   };
 
@@ -110,7 +122,7 @@ export function PendingBar() {
     return (
       <div className="pending" role="status">
         <span>{message}</span>
-        <button className="btn" onClick={() => setMessage(null)}>Cerrar</button>
+        <button className="btn" onClick={() => { setMessage(null); load(); }}>Cerrar</button>
       </div>
     );
   }

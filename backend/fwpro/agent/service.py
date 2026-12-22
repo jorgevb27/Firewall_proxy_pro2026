@@ -215,15 +215,23 @@ class AgentService:
                 return
             self._pending_confirm = self._pending_version = None
             result = self.applier.rollback()
-            if self.machine and (current := self.store.current()):
-                self.machine.reconfigure(current)
+            self._sync_machine()
             self.emit(
                 "config.auto_reverted",
                 f"Versión {version} no confirmada a tiempo: revertida automáticamente",
                 Severity.CRITICAL if not result.ok else Severity.HIGH,
+                version=version,
                 ok=result.ok,
                 error=result.error,
             )
+
+    def _sync_machine(self) -> None:
+        """After a rollback: follow the restored state, or none if the first configuration was undone."""
+        current = self.store.current()
+        if current is None:
+            self.machine = None
+        elif self.machine:
+            self.machine.reconfigure(current)
 
     def confirm(self) -> int | None:
         with self.lock:
@@ -240,8 +248,7 @@ class AgentService:
                 self._pending_confirm.cancel()
                 self._pending_confirm = self._pending_version = None
             result = self.applier.rollback()
-            if result.ok and self.machine and (current := self.store.current()):
-                self.machine.reconfigure(current)
+            self._sync_machine()
             self.emit(
                 "config.rolled_back",
                 f"Rollback a la versión {result.version}" if result.ok else "Rollback fallido",

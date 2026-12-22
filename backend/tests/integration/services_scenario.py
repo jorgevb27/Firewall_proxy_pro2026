@@ -134,7 +134,7 @@ def main() -> None:
     expect(by_domain["allowed.test"].bytes_received and by_domain["allowed.test"].bytes_received > 0, "byte counts observed")
 
     # ---------------------------------------------------------------- Unbound
-    ub = "/tmp/ub"
+    ub = "/var/lib/unbound/ub"  # where the AppArmor profile of an Ubuntu host lets it read
     os.makedirs(ub, exist_ok=True)
     shutil.chown(ub, "unbound", "unbound")
     for path, content in render_unbound(state, conf_path=f"{ub}/unbound.conf", query_log=f"{ub}/q.log").items():

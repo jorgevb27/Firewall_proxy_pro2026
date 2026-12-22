@@ -50,6 +50,12 @@ def test_real_kernel_apply_failover_and_rollback(image):
     assert "ALL KERNEL SCENARIOS PASSED" in res.stdout
 
 
+def test_first_configuration_is_reverted(image):
+    res = _run(image, "first_revert_scenario.py")
+    assert res.returncode == 0, res.stdout + res.stderr
+    assert "ALL FIRST REVERT SCENARIOS PASSED" in res.stdout
+
+
 def test_real_traffic_metrics(image):
     # privileged only to create a network namespace inside the (throwaway) container
     res = _run(image, "monitoring_scenario.py", privileged=True)

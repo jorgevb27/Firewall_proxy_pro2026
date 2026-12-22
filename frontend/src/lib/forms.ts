@@ -7,7 +7,21 @@ export function errText(e: unknown): string {
   if (Array.isArray(e.detail)) {
     return (e.detail as FieldError[]).map((d) => `${(d.loc ?? []).filter((x) => x !== "body").join(".")}: ${d.msg ?? ""}`).join(" · ");
   }
+  const rejected = (e.detail as { errors?: string[] } | null)?.errors;
+  if (Array.isArray(rejected)) return rejected.join("; ");
   return e.message;
+}
+
+/** Rule comments end up in the ruleset, which only takes plain characters: "Navegación" -> "Navegacion". */
+export const plain = (text: string): string =>
+  text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9 _.,:/()#-]/g, " ").trim().slice(0, 64);
+
+/** "192.168.10.50" or "192.168.10.50/24" -> the network the API expects ("192.168.10.0/24"). */
+export function toNetwork(text: string): string {
+  const t = text.trim();
+  const range = cidrRange(t.includes("/") ? t : `${t}/32`);
+  if (!range) throw new Error(`«${t}» no es una IP o red válida. Ejemplo: 192.168.10.50 o 192.168.10.0/24.`);
+  return `${toIp(range.first)}/${t.split("/")[1] ?? 32}`;
 }
 
 /** Split a textarea (one item per line, commas or spaces also accepted). */

@@ -7,7 +7,7 @@ import logging
 import os
 import re
 import tempfile
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from enum import StrEnum
 
 from fwpro.agent.runner import CommandError, CommandRunner, check
@@ -16,7 +16,7 @@ from fwpro.dhcp.dnsmasq import DHCP_CONF
 from fwpro.dns.unbound import UNBOUND_CONF
 from fwpro.proxy.squid import SQUID_CONF
 from fwpro.shaping.tc import apply_shaping, compile_shaping, verify_shaping
-from fwpro.vlan.links import LinkConflict, apply_links, compile_links
+from fwpro.vlan.links import LinkConflict, LinkPlan, apply_links, compile_links
 from fwpro.agent.store import StateStore
 from fwpro.firewall.compiler import TABLE, TABLE_FAMILY, compile_nftables, table_comment
 from fwpro.multiwan.policy import WanRuntime
@@ -183,6 +183,9 @@ class Applier:
             result.backup_path = str(backup)
             result.steps.append(StepLog(Step.BACKUP, True, str(backup)))
 
+            if current is None:
+                self._save_pristine()
+
             # VALIDATE
             try:
                 validate_state(state)
@@ -265,5 +268,74 @@ class Applier:
         """Operator/commit-confirm rollback: re-apply previous.json through the full pipeline."""
         previous = self.store.previous()
         if previous is None:
-            return ApplyResult(ok=False, version=0, sha256="", error="no previous state to roll back to")
+            current, pristine = self.store.current(), self.store.pristine()
+            if current is None or pristine is None:
+                return ApplyResult(ok=False, version=0, sha256="", error="no previous state to roll back to")
+            return self._remove(current, pristine)
         return self.apply(previous, force=True)
+
+    # ------------------------------------------------------------------ undoing the first apply
+    def _default_routes(self) -> list[str]:
+        out = check(self.runner.run(["ip", "route", "show", "default"])).stdout
+        flags = {"linkdown", "dead"}
+        return [" ".join(w for w in line.split() if w not in flags) for line in out.splitlines() if line.strip()]
+
+    def _save_pristine(self) -> None:
+        """Before the first ever apply: what is needed to undo it. Without this, a first configuration
+        that cuts the administrator's access could not be reverted by commit-confirm."""
+        if self.store.pristine() is not None or self.runner.run(["nft", "list", "table", TABLE_FAMILY, TABLE]).ok:
+            return
+        try:
+            addrs = json.loads(check(self.runner.run(["ip", "-j", "addr", "show"])).stdout or "[]")
+            self.store.save_pristine({
+                "default_routes": self._default_routes(),
+                "addresses": {a["ifname"]: [f"{i['local']}/{i['prefixlen']}" for i in a.get("addr_info", [])] for a in addrs},
+            })
+        except CommandError as exc:
+            raise _StepFailed(Step.BACKUP, str(exc)) from exc
+
+    def _remove(self, state: DesiredState, pristine: dict) -> ApplyResult:
+        """Take the only configuration ever applied out of the host. Every step is attempted: one
+        failure must not keep the rest (and the administrator's access) from being restored."""
+        errors: list[str] = []
+
+        def step(fn) -> None:  # noqa: ANN001
+            try:
+                fn()
+            except (CommandError, LinkConflict, ServiceError) as exc:
+                errors.append(str(exc))
+
+        def restore_defaults() -> None:
+            wanted = pristine["default_routes"]
+            if wanted:
+                check(self.runner.run(["ip", "-batch", "-"], input="".join(f"route replace {r}\n" for r in wanted)))
+            for route in self._default_routes():
+                if route not in wanted:
+                    check(self.runner.run(["ip", "route", "del", *route.split()]))
+
+        def remove_static() -> None:
+            for r in state.static_routes:
+                via = (["via", str(r.gateway)] if r.gateway else []) + (["dev", r.interface] if r.interface else [])
+                # It may already be gone together with its interface.
+                self.runner.run(["ip", "route", "del", str(r.destination), *via, "metric", str(r.metric)])
+
+        def remove_links() -> None:
+            for iface, cidr in compile_links(state).addresses:
+                if cidr not in pristine["addresses"].get(iface, []):
+                    self.runner.run(["ip", "addr", "del", cidr, "dev", iface])
+            apply_links(self.runner, LinkPlan((), ()))
+
+        step(lambda: check(self.runner.run(["nft", "delete", "table", TABLE_FAMILY, TABLE])))
+        step(lambda: self.apply_routing(replace(compile_routing(state), rules=(), routes=())))
+        step(restore_defaults)
+        step(remove_static)
+        for spec in service_specs(state):
+            # ClamAV runs with the distribution's own configuration and does not affect traffic.
+            if spec.enabled and spec.name not in ("antivirus", "signatures"):
+                step(lambda spec=spec: self.services.reload(replace(spec, enabled=False), False))
+        step(lambda: apply_shaping(self.runner, replace(compile_shaping(state), interfaces=())))
+        step(remove_links)
+        self.store.clear()
+        if errors:
+            log.critical("first configuration removed with errors: %s", errors)
+        return ApplyResult(ok=not errors, version=0, sha256="", rolled_back=not errors, error="; ".join(errors) or None)

@@ -185,3 +185,20 @@ def test_password_change_revokes_tokens(client, login):
     other_id = client.get("/api/auth/me", headers=admin).json()["id"]
     client.patch(f"/api/users/{other_id}", json={"password": "a-brand-new-password"}, headers=h)
     assert client.get("/api/auth/me", headers=admin).status_code == 401
+
+
+def test_unconfirmed_version_is_not_reported_as_running(client, login, agent, session_factory):
+    from fwpro.core.events import Event, Severity
+    from fwpro.monitoring.events import sync_agent_events
+
+    h = login()
+    build_network(client, h)
+    client.post("/api/config/apply", json={"confirm_timeout_s": 60}, headers=h)
+    assert client.get("/api/config/status", headers=h).json()["pending"] is False
+    event = Event(type="config.auto_reverted", severity=Severity.HIGH, source="agent", description="x", metadata={"version": 1, "ok": True})
+    agent.event_records = [{"seq": 1, "event": event.model_dump(mode="json")}]
+    with session_factory() as s:
+        sync_agent_events(s, agent)
+    st = client.get("/api/config/status", headers=h).json()
+    assert st["pending"] is True and st["applied_version"] is None
+    assert client.get("/api/config/versions", headers=h).json()[0]["status"] == "rolled_back"

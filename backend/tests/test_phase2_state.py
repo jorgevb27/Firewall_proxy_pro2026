@@ -3,7 +3,7 @@ from pydantic import ValidationError
 
 from fwpro.state.models import DesiredState, Schedule, normalize_domain
 from fwpro.state.validation import collect_errors
-from tests.factories import phase2_overrides, phase2_state, sample_state_dict
+from tests.factories import phase2_overrides, phase2_state, sample_state, sample_state_dict
 
 
 def errors_for(**overrides):
@@ -91,3 +91,9 @@ def test_phase1_state_json_still_loads():
     data = sample_state_dict(schema_version=1)
     state = DesiredState.model_validate(data)
     assert state.proxy.enabled is False and state.vlans == []
+
+
+def test_group_with_a_device_inside_its_network_has_no_overlaps():
+    state = sample_state(address_groups=[{"name": "g", "networks": ["192.168.10.70/32", "192.168.10.0/26", "192.168.10.64/26"],
+                                          "device_macs": ["aa:bb:cc:00:00:01"]}])
+    assert state.group_addresses("g") == ["192.168.10.0/26", "192.168.10.64/26"]

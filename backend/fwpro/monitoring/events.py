@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import logging
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from fwpro.core.events import Event
 from fwpro.database import settings as settings_repo
-from fwpro.database.models import EventRow
+from fwpro.database.models import ConfigVersion, EventRow
 
 log = logging.getLogger(__name__)
 
@@ -80,6 +80,12 @@ def sync_agent_events(session: Session, agent, on_event=None) -> int:  # noqa: A
             existing.add(event.id)
             stored.append(event)
     session.add_all([_row(e) for e in stored])
+    for event in stored:
+        # The API saw that apply succeed; only the agent knows it was not confirmed in time.
+        if event.type == "config.auto_reverted" and event.metadata.get("ok"):
+            session.execute(update(ConfigVersion)
+                            .where(ConfigVersion.version == event.metadata.get("version"), ConfigVersion.status == "applied")
+                            .values(status="rolled_back"))
     if records:
         settings_repo.put_raw(session, settings_repo.AGENT_EVENT_CURSOR, {"seq": cursor})
     session.commit()

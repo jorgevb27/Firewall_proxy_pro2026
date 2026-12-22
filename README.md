@@ -180,6 +180,10 @@ en cada nodo; pasos completos en `docs/ARCHITECTURE.md` §20.4. **Rotación de s
 
 ## Limitaciones conocidas
 
+- **Copias diarias**: `fwpro-backup.timer` guarda la base en `/var/backups/fwpro` (03:15, 30 días). Están en el mismo
+  disco: copiarlas también fuera, junto con `/etc/fwpro/secrets.key`. Copia manual: `systemctl start fwpro-backup`.
+- **Primera configuración sin confirmar**: se retira por completo y el equipo queda como estaba (sin firewall).
+- **Horarios**: usan la zona horaria del servidor (`timedatectl`).
 - **IPv4 solamente**; el IPv6 reenviado se descarta por la política por defecto.
 - **MAC solo es visible en el mismo segmento L2.** Con un switch L3 enrutando las VLAN usar
   `device_binding: "ip"` o que el gateway sea el router de las VLAN. Para autenticación real: 802.1X.

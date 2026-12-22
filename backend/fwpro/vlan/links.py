@@ -65,6 +65,8 @@ def apply_links(runner: CommandRunner, plan: LinkPlan) -> list[str]:
         if current is None:
             if vlan.parent not in links:
                 raise LinkConflict(f"VLAN {vlan.vlan_id}: parent interface {vlan.parent} does not exist")
+            # A VLAN cannot be brought up on a card that is administratively down.
+            check(runner.run(["ip", "link", "set", "dev", vlan.parent, "up"]))
             check(runner.run(["ip", "link", "add", "link", vlan.parent, "name", vlan.name, "type", "vlan", "id", str(vlan.vlan_id)]))
             changes.append(f"created {vlan.name} (vlan {vlan.vlan_id} on {vlan.parent})")
         check(runner.run(["ip", "link", "set", "dev", vlan.name, "alias", ALIAS]))

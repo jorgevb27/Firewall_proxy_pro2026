@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 
 from fwpro.api.deps import client_ip, get_session, require
 from fwpro.audit import service as audit
+from fwpro.database import settings as settings_repo
 from fwpro.database.models import (
     AddressGroupRow,
     IocRow,
@@ -60,6 +61,37 @@ def _next_id(session: Session, row_cls, model) -> int:
             raise HTTPException(status.HTTP_409_CONFLICT, f"maximum of {MAX_ID[model]} reached")
         return free
     return (session.scalar(select(func.max(row_cls.id))) or 0) + 1
+
+
+# Objects referenced by name: {kind: ((table, label, fields that hold the name), ...)}
+_RULES = ((FirewallRuleRow, "firewall rule"), (ProxyRuleRow, "proxy rule"))
+_REFERENCES = {
+    "address_group": ("src_group", "dst_group", "src_groups"),
+    "schedule": ("schedule",),
+    "domain_list": ("domain_lists",),
+    "application": ("applications",),
+}
+_DNS_REFERENCES = {"domain_list": "blocked_domain_lists", "application": "blocked_applications"}
+
+
+def _used_by(session: Session, kind: str, name: str) -> list[str]:
+    """Where a named object is used: removing it would leave a configuration that cannot be applied."""
+    used = []
+    for row_cls, label in _RULES if kind in _REFERENCES else ():
+        for row in session.scalars(select(row_cls).order_by(row_cls.id)):
+            values = [row.spec.get(f) for f in _REFERENCES[kind]]
+            if any(name in v if isinstance(v, list) else v == name for v in values):
+                used.append(f"{label} {row.id}")
+    if kind in _DNS_REFERENCES:
+        dns = settings_repo.get_raw(session, settings_repo.DNS) or {}
+        if name in dns.get(_DNS_REFERENCES[kind], []):
+            used.append("DNS settings")
+    return used
+
+
+def _require_unused(session: Session, kind: str, spec: dict[str, Any]) -> None:
+    if used := _used_by(session, kind, spec.get("name", "")):
+        raise HTTPException(status.HTTP_409_CONFLICT, f"{kind} {spec['name']!r} is in use: {', '.join(used)}")
 
 
 def make_router(prefix: str, tag: str, row_cls, model: type[BaseModel], perm: str, *, on_create=None,
@@ -119,7 +151,10 @@ def make_router(prefix: str, tag: str, row_cls, model: type[BaseModel], perm: st
         if row is None:
             raise HTTPException(status.HTTP_404_NOT_FOUND, f"{kind} not found")
         before = dict(row.spec)
-        row.spec = _validate(item_id, body, session)
+        spec = _validate(item_id, body, session)
+        if spec.get("name") != before.get("name"):
+            _require_unused(session, kind, before)
+        row.spec = spec
         audit.record(session, username=user.username, source_ip=client_ip(request), action=f"{kind}.update",
                      target=f"{kind}:{item_id}", before=before, after=row.spec)
         session.commit()
@@ -130,6 +165,7 @@ def make_router(prefix: str, tag: str, row_cls, model: type[BaseModel], perm: st
         row = session.get(row_cls, item_id)
         if row is None:
             raise HTTPException(status.HTTP_404_NOT_FOUND, f"{kind} not found")
+        _require_unused(session, kind, row.spec)
         audit.record(session, username=user.username, source_ip=client_ip(request), action=f"{kind}.delete",
                      target=f"{kind}:{item_id}", before=row.spec)
         session.delete(row)

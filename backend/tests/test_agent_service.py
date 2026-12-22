@@ -167,3 +167,31 @@ def test_agent_api_apply_and_neighbors(service, kernel):
 def test_short_token_rejected(service):
     with pytest.raises(ValueError):
         create_agent_app(service, "short")
+
+
+def test_first_configuration_is_also_reverted_when_not_confirmed(service, kernel):
+    v1 = sample_state(version=1, dns={"enabled": True})
+    assert service.apply(v1, confirm_timeout_s=0.3).ok
+    assert "unbound.service" in kernel.active_units
+    time.sleep(0.8)
+    assert kernel.table_comment is None
+    assert not [p for p in kernel.rule_priorities if 9000 <= p <= 9999]
+    assert "unbound.service" not in kernel.active_units
+    assert service.store.current() is None and service.machine is None
+    assert ("ip", "addr", "del", "192.168.10.1/24", "dev", "lan.10") in kernel.ran("ip", "addr", "del")
+    batches = [i for c, i in kernel.commands if c[:2] == ("ip", "-batch")]
+    assert "route replace default via 203.0.113.1 dev wan1 proto static\n" in batches
+    event = service.events.read_after(0)[-1]["event"]
+    assert event["type"] == "config.auto_reverted" and event["metadata"]["ok"] and event["metadata"]["version"] == 1
+    # and a second try starts from scratch
+    assert service.apply(sample_state(version=2), confirm_timeout_s=5).ok
+    assert service.confirm() == 2
+
+
+def test_failed_step_does_not_stop_the_first_revert(service, kernel):
+    service.apply(sample_state(version=1), confirm_timeout_s=0.3)
+    kernel.fail_when(lambda args, _: args[:3] == ["nft", "delete", "table"])
+    time.sleep(0.8)
+    assert not [p for p in kernel.rule_priorities if 9000 <= p <= 9999]
+    event = service.events.read_after(0)[-1]["event"]
+    assert event["severity"] == "critical" and not event["metadata"]["ok"]
