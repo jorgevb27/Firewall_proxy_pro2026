@@ -3,7 +3,8 @@
 Ownership: interfaces created by fwpro carry the alias ALIAS. Only those are ever modified or
 deleted; an existing interface with the same name that fwpro did not create is reported as a
 conflict instead of being replaced. Addresses are added/replaced, never removed (an unknown
-address could be the administrator's management IP).
+address could be the administrator's management IP). The exception is a manual WAN address that
+fwpro itself assigned: the applier removes it when it leaves the configuration.
 """
 
 from __future__ import annotations
@@ -27,6 +28,13 @@ class LinkPlan:
     addresses: tuple[tuple[str, str], ...]  # (interface, "gateway/prefix")
 
 
+def wan_addresses(state: DesiredState) -> tuple[tuple[str, str], ...]:
+    """(interface, "ip/prefix") of the WANs whose address is assigned by the agent."""
+    if state.ha.enabled:
+        return ()
+    return tuple((w.interface, str(w.address)) for w in state.wans if w.enabled and w.manage_address and w.address)
+
+
 def compile_links(state: DesiredState, node: HaNode | None = None) -> LinkPlan:
     if state.ha.enabled:
         # HA: each node keeps its own address; the gateway is a virtual IP moved by keepalived.
@@ -37,7 +45,7 @@ def compile_links(state: DesiredState, node: HaNode | None = None) -> LinkPlan:
         addresses = tuple(
             (lan.interface, f"{lan.gateway}/{lan.network.prefixlen}") for lan in state.lans if lan.manage_address
         )
-    return LinkPlan(tuple(sorted(state.vlans, key=lambda v: v.name)), addresses)
+    return LinkPlan(tuple(sorted(state.vlans, key=lambda v: v.name)), addresses + wan_addresses(state))
 
 
 def _vlan_info(link: dict) -> tuple[str | None, int | None, str | None]:

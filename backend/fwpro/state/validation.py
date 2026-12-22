@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections import Counter
 from itertools import combinations
 
-from fwpro.state.models import DesiredState, DeviceBinding, DeviceStatus, InterfaceRole, NatType
+from fwpro.state.models import DesiredState, DeviceBinding, DeviceStatus, InterfaceRole, NatType, Wan
 
 
 class StateValidationError(ValueError):
@@ -21,6 +21,23 @@ class StateValidationError(ValueError):
 
 def _duplicates(values) -> list:
     return [v for v, n in Counter(values).items() if n > 1]
+
+
+def _managed_wan_errors(state: DesiredState, wan: Wan) -> list[str]:
+    """An address the agent will really put on the card: a wrong one would break the network."""
+    if wan.address is None:
+        return [f"WAN {wan.name}: a manual address is required"]
+    errors: list[str] = []
+    ip, net = wan.address.ip, wan.address.network
+    if net.prefixlen < 31 and ip in (net.network_address, net.broadcast_address):
+        errors.append(f"WAN {wan.name}: {ip} is the network or broadcast address of {net}")
+    if ip == wan.gateway:
+        errors.append(f"WAN {wan.name}: the address and the gateway are both {ip}")
+    errors += [f"WAN {wan.name} ({net}) overlaps LAN {lan.name} ({lan.network})" for lan in state.lans if net.overlaps(lan.network)]
+    if state.ha.enabled:
+        # Both nodes share this configuration: they would claim the same address.
+        errors.append(f"WAN {wan.name}: a manual address cannot be used with high availability; set it on each node")
+    return errors
 
 
 def collect_errors(state: DesiredState) -> list[str]:
@@ -58,6 +75,8 @@ def collect_errors(state: DesiredState) -> list[str]:
             errors.append(f"WAN {wan.name}: interface {wan.interface} has role {role}, expected wan")
         if wan.address is not None and wan.gateway not in wan.address.network:
             errors.append(f"WAN {wan.name}: gateway {wan.gateway} is not in {wan.address.network}")
+        if wan.manage_address:
+            errors += _managed_wan_errors(state, wan)
     if state.wans and not any(w.enabled for w in state.wans):
         errors.append("at least one WAN must be enabled")
 

@@ -89,6 +89,15 @@ class FakeKernel:
                 return CommandResult(tuple(args), 1, "", f'Cannot find device "{args[5]}"')
             self.addresses.add((args[5], args[3]))
             return self._ok(args)
+        if args[:3] == ["ip", "addr", "del"]:
+            self.addresses.discard((args[5], args[3]))
+            return self._ok(args)
+        if args[:4] == ["ip", "-j", "addr", "show"]:
+            out: dict[str, list] = {n: [] for n in self.links}
+            for iface, cidr in self.addresses:
+                ip, prefix = cidr.split("/")
+                out.setdefault(iface, []).append({"local": ip, "prefixlen": int(prefix)})
+            return self._ok(args, json.dumps([{"ifname": n, "addr_info": a} for n, a in out.items()]))
         if args[0] == "systemctl":
             unit = args[-1]
             if args[1] == "is-active":

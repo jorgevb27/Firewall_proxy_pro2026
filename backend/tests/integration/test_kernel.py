@@ -56,6 +56,12 @@ def test_first_configuration_is_reverted(image):
     assert "ALL FIRST REVERT SCENARIOS PASSED" in res.stdout
 
 
+def test_manual_wan_address(image):
+    res = _run(image, "wan_address_scenario.py")
+    assert res.returncode == 0, res.stdout + res.stderr
+    assert "ALL WAN ADDRESS SCENARIOS PASSED" in res.stdout
+
+
 def test_real_traffic_metrics(image):
     # privileged only to create a network namespace inside the (throwaway) container
     res = _run(image, "monitoring_scenario.py", privileged=True)

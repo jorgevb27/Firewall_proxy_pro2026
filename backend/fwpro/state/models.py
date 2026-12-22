@@ -169,6 +169,7 @@ class Wan(_Model):
     interface: IfName
     gateway: IPv4Address
     address: IPv4Interface | None = None  # None = obtained by DHCP
+    manage_address: bool = False  # True = the agent assigns `address`; False = the host already has it
     dns: list[IPv4Address] = Field(default_factory=list)
     priority: int = Field(default=1, ge=1, le=100)  # 1 = preferred
     weight: int = Field(default=1, ge=1, le=100)

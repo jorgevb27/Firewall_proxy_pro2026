@@ -16,7 +16,7 @@ from fwpro.dhcp.dnsmasq import DHCP_CONF
 from fwpro.dns.unbound import UNBOUND_CONF
 from fwpro.proxy.squid import SQUID_CONF
 from fwpro.shaping.tc import apply_shaping, compile_shaping, verify_shaping
-from fwpro.vlan.links import LinkConflict, LinkPlan, apply_links, compile_links
+from fwpro.vlan.links import LinkConflict, LinkPlan, apply_links, compile_links, wan_addresses
 from fwpro.agent.store import StateStore
 from fwpro.firewall.compiler import TABLE, TABLE_FAMILY, compile_nftables, table_comment
 from fwpro.multiwan.policy import WanRuntime
@@ -133,6 +133,17 @@ class Applier:
         for spec in service_specs(state, runtime):
             self.services.converge(spec)
 
+    def _drop_wan_addresses(self, old: DesiredState, new: DesiredState) -> None:
+        """Remove the WAN addresses fwpro assigned for `old` that `new` does not use. Runs before the
+        new ones are added: deleting a primary address can take its secondaries with it."""
+        pristine = self.store.pristine()
+        if pristine is None:
+            return  # unknown whether the host had them before fwpro: leave them
+        for iface, cidr in set(wan_addresses(old)) - set(compile_links(new).addresses):
+            if cidr not in pristine["addresses"].get(iface, []):
+                # It may already be gone together with its interface.
+                self.runner.run(["ip", "addr", "del", cidr, "dev", iface])
+
     def _snapshot(self) -> dict[str, str]:
         files: dict[str, str] = {}
         for name, args in {
@@ -214,6 +225,8 @@ class Applier:
             # APPLY: links first (routes and services need the interfaces), then kernel, then services.
             kernel_touched = True
             try:
+                if current is not None:
+                    self._drop_wan_addresses(current, state)
                 changes = apply_links(self.runner, links)
                 self._load_table(nft_text)
                 self.apply_routing(plan)
@@ -243,10 +256,10 @@ class Applier:
             result.steps.append(StepLog(failure.step, False, failure.detail))
             result.error = f"{failure.step}: {failure.detail}"
             if kernel_touched:
-                result.rolled_back = self._rollback_to(current, result)
+                result.rolled_back = self._rollback_to(current, state, result)
             return result
 
-    def _rollback_to(self, previous: DesiredState | None, result: ApplyResult) -> bool:
+    def _rollback_to(self, previous: DesiredState | None, attempted: DesiredState, result: ApplyResult) -> bool:
         if previous is None:
             # First ever apply. Removing the table would leave the host with no filtering at all,
             # so the (atomically loaded, deny-by-default) ruleset stays and the failure is reported.
@@ -255,6 +268,7 @@ class Applier:
             )
             return False
         try:
+            self._drop_wan_addresses(attempted, previous)
             self.apply_runtime(previous, WanRuntime.all_healthy(previous), full=True)
             self._verify(previous)
         except (CommandError, _StepFailed, LinkConflict, ServiceError) as exc:

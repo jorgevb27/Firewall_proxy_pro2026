@@ -10,14 +10,14 @@ import { cidrRange, errText, overlaps, toIp, toList } from "@/lib/forms";
 
 type Nic = { name: string; up: boolean };
 type Iface = { id: number; name: string; role: string; description: string };
-type Wan = { id: number; name: string; interface: string; gateway: string; address: string | null; enabled: boolean } & Record<string, unknown>;
+type Wan = { id: number; name: string; interface: string; gateway: string; address: string | null; manage_address: boolean; enabled: boolean } & Record<string, unknown>;
 type Lan = { id: number; name: string; interface: string; network: string; gateway: string } & Record<string, unknown>;
 type Nat = { id: number; wan_id: number | null };
 type Firewall = { deny_unknown_devices: boolean; device_binding: string; management_cidrs: string[] } & Record<string, unknown>;
 type Preview = { version: number; valid: boolean; errors: string[]; nftables: string | null; routing: string | null };
 type Device = { id: number; status: string };
 
-const EMPTY_WAN = { id: 0, name: "internet", interface: "", address: "", gateway: "", enabled: true };
+const EMPTY_WAN = { id: 0, name: "internet", interface: "", manual: true, address: "", gateway: "", enabled: true };
 const EMPTY_LAN = { id: 0, name: "red-interna", interface: "", address: "" };
 
 function without<T extends { id: number }>(row: T): Omit<T, "id"> {
@@ -88,10 +88,18 @@ function Setup() {
       if (wans.some((w) => w.interface === wan.interface && w.id !== wan.id)) throw new Error(`${wan.interface} ya se usa en otra WAN.`);
       const address = wan.address.trim();
       if (address && !cidrRange(address)) throw new Error("La IP de la WAN debe llevar máscara, por ejemplo 192.168.1.2/24.");
+      if (wan.manual) {
+        const range = cidrRange(address);
+        if (!range) throw new Error("Escribe la IP manual con máscara, por ejemplo 192.168.1.2/24.");
+        const prefix = Number(address.split("/")[1]);
+        if (prefix < 31 && (range.ip === range.first || range.ip === range.last)) throw new Error("Esa IP es la de la red o la de difusión: elige otra, por ejemplo 192.168.1.2/24.");
+        if (toIp(range.ip) === wan.gateway.trim()) throw new Error("La IP de la tarjeta y la del router no pueden ser la misma.");
+        if (!overlaps(`${wan.gateway.trim()}/32`, address)) throw new Error("El router no está en la misma red que esa IP: revisa la IP, la máscara y el router.");
+      }
       const clash = address ? lans.find((l) => overlaps(address, l.network)) : undefined;
       if (clash) throw new Error(`La WAN y la red interna ${clash.name} usan el mismo rango de IP.`);
       const old = wans.find((w) => w.id === wan.id);
-      const json = { ...(old ? without(old) : {}), name: wan.name, interface: wan.interface, gateway: wan.gateway.trim(), address: address || null, enabled: wan.enabled };
+      const json = { ...(old ? without(old) : {}), name: wan.name, interface: wan.interface, gateway: wan.gateway.trim(), address: address || null, manage_address: wan.manual, enabled: wan.enabled };
       await declare(wan.interface, "wan");
       await api(old ? `/api/wans/${old.id}` : "/api/wans", { method: old ? "PUT" : "POST", json });
       if (old && old.interface !== wan.interface) await undeclare(old.interface);
@@ -185,7 +193,9 @@ function Setup() {
           <div className="grid cols-4">
             <label className="field">Nombre<input value={wan.name} onChange={(e) => setWan({ ...wan, name: e.target.value })} pattern="[A-Za-z0-9][A-Za-z0-9_\-]{0,31}" title="Letras, números, - y _ (sin espacios)" required /></label>
             <label className="field">Tarjeta conectada al router<select value={wan.interface} onChange={(e) => setWan({ ...wan, interface: e.target.value })} required>{nicOptions(wan.interface)}</select></label>
-            <label className="field">IP de esta tarjeta (vacío si es DHCP)<input value={wan.address} placeholder="192.168.1.2/24" onChange={(e) => setWan({ ...wan, address: e.target.value })} /></label>
+            <label className="field">Cómo tiene la IP<select value={wan.manual ? "manual" : "system"} onChange={(e) => setWan({ ...wan, manual: e.target.value === "manual" })}>
+              <option value="manual">IP manual: la pone este panel</option><option value="system">La que ya tiene en Ubuntu (DHCP o fija)</option></select></label>
+            <label className="field">{wan.manual ? "IP manual de esta tarjeta" : "IP actual (vacío si es DHCP)"}<input required={wan.manual} value={wan.address} placeholder="192.168.1.2/24" onChange={(e) => setWan({ ...wan, address: e.target.value })} /></label>
             <label className="field">IP del router (puerta de enlace)<input value={wan.gateway} placeholder="192.168.1.1" onChange={(e) => setWan({ ...wan, gateway: e.target.value })} required /></label>
           </div>
           <div className="row">
@@ -194,13 +204,15 @@ function Setup() {
             {wan.id > 0 && <button type="button" className="btn" onClick={() => setWan(EMPTY_WAN)}>Cancelar</button>}
           </div>
         </form>
-        <p className="muted">La IP de la WAN no se cambia desde aquí: escribe la que ya tiene la tarjeta en el sistema.</p>
+        <p className="muted">{wan.manual
+          ? "Al aplicar, la tarjeta recibe esa IP y la conserva al reiniciar. Usa una que esté libre en la red del router. Si no confirmas antes de 120 s, se quita."
+          : "El panel no toca la IP: la tarjeta ya debe tenerla en Ubuntu. Escríbela aquí, o déjala vacía si la recibe por DHCP."}</p>
         <div className="table-wrap"><table>
           <thead><tr><th>Nombre</th><th>Tarjeta</th><th>IP</th><th>Router</th><th>Estado</th><th /></tr></thead>
           <tbody>
             {wans.map((w) => <tr key={w.id}>
-              <td className="primary">{w.name}</td><td>{w.interface}</td><td className="tabular">{w.address ?? "DHCP"}</td><td className="tabular">{w.gateway}</td><td>{w.enabled ? "Habilitada" : "Deshabilitada"}</td>
-              <td className="row"><button className="btn" disabled={busy} onClick={() => setWan({ id: w.id, name: w.name, interface: w.interface, address: w.address ?? "", gateway: w.gateway, enabled: w.enabled })}>Editar</button>
+              <td className="primary">{w.name}</td><td>{w.interface}</td><td className="tabular">{w.address ?? "DHCP"}{w.manage_address ? " · manual" : " · de Ubuntu"}</td><td className="tabular">{w.gateway}</td><td>{w.enabled ? "Habilitada" : "Deshabilitada"}</td>
+              <td className="row"><button className="btn" disabled={busy} onClick={() => setWan({ id: w.id, name: w.name, interface: w.interface, manual: w.manage_address, address: w.address ?? "", gateway: w.gateway, enabled: w.enabled })}>Editar</button>
                 <button className="btn danger" disabled={busy} onClick={() => removeWan(w)}>Eliminar</button></td></tr>)}
             {!wans.length && <tr><td colSpan={6} className="unavailable">Sin conexión a Internet definida</td></tr>}
           </tbody>
