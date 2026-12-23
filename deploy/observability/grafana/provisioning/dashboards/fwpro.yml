@@ -1,0 +1,7 @@
+apiVersion: 1
+providers:
+  - name: Sistema PRO
+    folder: Sistema PRO
+    type: file
+    allowUiUpdates: false
+    options: {path: /etc/fwpro-dashboards}

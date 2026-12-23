@@ -1,0 +1,1095 @@
+{
+ "uid": "fwpro-resumen",
+ "title": "Resumen del firewall",
+ "tags": [
+  "fwpro"
+ ],
+ "timezone": "browser",
+ "schemaVersion": 41,
+ "editable": false,
+ "refresh": "1m",
+ "time": {
+  "from": "now-24h",
+  "to": "now"
+ },
+ "panels": [
+  {
+   "id": 1,
+   "title": "Internet",
+   "description": "",
+   "type": "stat",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "fwpro-prometheus"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 3,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "fwpro-prometheus"
+     },
+     "expr": "max(fwpro_wan_up)",
+     "instant": true
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "#0aac23",
+        "value": null
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "mappings": [
+      {
+       "type": "value",
+       "options": {
+        "0": {
+         "text": "✕ Caída",
+         "color": "#dc3c3d"
+        },
+        "1": {
+         "text": "✓ Funciona",
+         "color": "#0aac23"
+        }
+       }
+      }
+     ]
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "value",
+    "graphMode": "none",
+    "textMode": "value",
+    "justifyMode": "center"
+   },
+   "transformations": []
+  },
+  {
+   "id": 2,
+   "title": "Respuesta",
+   "description": "",
+   "type": "stat",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "fwpro-prometheus"
+   },
+   "gridPos": {
+    "x": 3,
+    "y": 0,
+    "w": 3,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "fwpro-prometheus"
+     },
+     "expr": "min(fwpro_wan_latency_ms and fwpro_wan_active == 1)",
+     "instant": true
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "#0aac23",
+        "value": null
+       }
+      ]
+     },
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "text"
+     },
+     "unit": "ms",
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "none",
+    "graphMode": "none",
+    "textMode": "value",
+    "justifyMode": "center"
+   },
+   "transformations": []
+  },
+  {
+   "id": 3,
+   "title": "Pérdida",
+   "description": "",
+   "type": "stat",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "fwpro-prometheus"
+   },
+   "gridPos": {
+    "x": 6,
+    "y": 0,
+    "w": 3,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "fwpro-prometheus"
+     },
+     "expr": "max(fwpro_wan_loss_percent)",
+     "instant": true
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "#0aac23",
+        "value": null
+       }
+      ]
+     },
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "text"
+     },
+     "unit": "percent",
+     "decimals": 1
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "none",
+    "graphMode": "none",
+    "textMode": "value",
+    "justifyMode": "center"
+   },
+   "transformations": []
+  },
+  {
+   "id": 4,
+   "title": "CPU",
+   "description": "",
+   "type": "stat",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "fwpro-prometheus"
+   },
+   "gridPos": {
+    "x": 9,
+    "y": 0,
+    "w": 3,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "fwpro-prometheus"
+     },
+     "expr": "fwpro_cpu_percent",
+     "instant": true
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "#0aac23",
+        "value": null
+       },
+       {
+        "color": "#fbb315",
+        "value": 75
+       },
+       {
+        "color": "#dc3c3d",
+        "value": 90
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "unit": "percent",
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "value",
+    "graphMode": "none",
+    "textMode": "value",
+    "justifyMode": "center"
+   },
+   "transformations": []
+  },
+  {
+   "id": 5,
+   "title": "Memoria",
+   "description": "",
+   "type": "stat",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "fwpro-prometheus"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 0,
+    "w": 3,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "fwpro-prometheus"
+     },
+     "expr": "fwpro_memory_percent",
+     "instant": true
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "#0aac23",
+        "value": null
+       },
+       {
+        "color": "#fbb315",
+        "value": 80
+       },
+       {
+        "color": "#dc3c3d",
+        "value": 92
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "unit": "percent",
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "value",
+    "graphMode": "none",
+    "textMode": "value",
+    "justifyMode": "center"
+   },
+   "transformations": []
+  },
+  {
+   "id": 6,
+   "title": "Disco",
+   "description": "",
+   "type": "stat",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "fwpro-prometheus"
+   },
+   "gridPos": {
+    "x": 15,
+    "y": 0,
+    "w": 3,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "fwpro-prometheus"
+     },
+     "expr": "fwpro_disk_percent",
+     "instant": true
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "#0aac23",
+        "value": null
+       },
+       {
+        "color": "#fbb315",
+        "value": 80
+       },
+       {
+        "color": "#dc3c3d",
+        "value": 92
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "unit": "percent",
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "value",
+    "graphMode": "none",
+    "textMode": "value",
+    "justifyMode": "center"
+   },
+   "transformations": []
+  },
+  {
+   "id": 7,
+   "title": "Alertas 24 h",
+   "description": "Alertas altas o críticas de las últimas 24 horas.",
+   "type": "stat",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "fwpro-prometheus"
+   },
+   "gridPos": {
+    "x": 18,
+    "y": 0,
+    "w": 3,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "fwpro-prometheus"
+     },
+     "expr": "sum(fwpro_events_24h{severity=~\"high|critical\"})",
+     "instant": true
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "#0aac23",
+        "value": null
+       }
+      ]
+     },
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "text"
+     },
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "none",
+    "graphMode": "none",
+    "textMode": "value",
+    "justifyMode": "center"
+   },
+   "transformations": []
+  },
+  {
+   "id": 8,
+   "title": "Caídos",
+   "description": "Servicios del firewall que no funcionan.",
+   "type": "stat",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "fwpro-prometheus"
+   },
+   "gridPos": {
+    "x": 21,
+    "y": 0,
+    "w": 3,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "fwpro-prometheus"
+     },
+     "expr": "count(fwpro_service_up == 0) or vector(0)",
+     "instant": true
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "#0aac23",
+        "value": null
+       },
+       {
+        "color": "#dc3c3d",
+        "value": 1
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "value",
+    "graphMode": "none",
+    "textMode": "value",
+    "justifyMode": "center"
+   },
+   "transformations": []
+  },
+  {
+   "id": 9,
+   "title": "Tráfico de Internet",
+   "description": "",
+   "type": "timeseries",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "fwpro-prometheus"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 4,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "fwpro-prometheus"
+     },
+     "expr": "sum(fwpro_wan_download_bps)",
+     "legendFormat": "Bajada"
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "fwpro-prometheus"
+     },
+     "expr": "sum(fwpro_wan_upload_bps)",
+     "legendFormat": "Subida"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "bps",
+     "min": 0,
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "never",
+      "spanNulls": 60000,
+      "axisBorderShow": false
+     },
+     "color": {
+      "mode": "palette-classic"
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Bajada"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#338ced"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Subida"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#e76624"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "transformations": []
+  },
+  {
+   "id": 10,
+   "title": "Respuesta de Internet",
+   "description": "Tiempo de respuesta en milisegundos: cuanto más bajo, mejor.",
+   "type": "timeseries",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "fwpro-prometheus"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 4,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "fwpro-prometheus"
+     },
+     "expr": "fwpro_wan_latency_ms",
+     "legendFormat": "Respuesta"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "ms",
+     "min": 0,
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "never",
+      "spanNulls": 60000,
+      "axisBorderShow": false
+     },
+     "color": {
+      "mode": "palette-classic"
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Respuesta"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#338ced"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "legend": {
+     "showLegend": false,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "transformations": []
+  },
+  {
+   "id": 11,
+   "title": "Equipos que más descargaron",
+   "description": "En el período elegido arriba. Solo los equipos cuyo tráfico pasa por el firewall.",
+   "type": "table",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "fwpro-prometheus"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 12,
+    "w": 12,
+    "h": 12
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "fwpro-prometheus"
+     },
+     "expr": "topk(10, sum by (ip) (increase(fwpro_device_bytes_total{direction=\"down\"}[$__range]))) > 0",
+     "instant": true,
+     "format": "table"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "align": "left"
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Descargado"
+      },
+      "properties": [
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "gauge",
+         "mode": "basic",
+         "valueDisplayMode": "text"
+        }
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#338ced"
+        }
+       },
+       {
+        "id": "min",
+        "value": 0
+       },
+       {
+        "id": "unit",
+        "value": "decbytes"
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "showHeader": true,
+    "sortBy": [
+     {
+      "displayName": "Descargado",
+      "desc": true
+     }
+    ]
+   },
+   "transformations": [
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true
+      },
+      "indexByName": {
+       "ip": 0,
+       "Value": 1
+      },
+      "renameByName": {
+       "ip": "Equipo",
+       "Value": "Descargado"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": 12,
+   "title": "Sitios más bloqueados",
+   "description": "Proxy y DNS, en el período elegido arriba.",
+   "type": "table",
+   "datasource": {
+    "type": "loki",
+    "uid": "fwpro-loki"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 12,
+    "w": 12,
+    "h": 12
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "fwpro-loki"
+     },
+     "expr": "topk(10, sum by (domain) (count_over_time({job=\"fwpro-navigation\", action=~\"deny|blocked\"} | json domain=\"domain\" [$__range])))",
+     "queryType": "instant"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "align": "left"
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Bloqueos"
+      },
+      "properties": [
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "gauge",
+         "mode": "basic",
+         "valueDisplayMode": "text"
+        }
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#338ced"
+        }
+       },
+       {
+        "id": "min",
+        "value": 0
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "showHeader": true,
+    "sortBy": [
+     {
+      "displayName": "Bloqueos",
+      "desc": true
+     }
+    ]
+   },
+   "transformations": [
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true
+      },
+      "indexByName": {
+       "domain": 0,
+       "Value #A": 1
+      },
+      "renameByName": {
+       "domain": "Sitio",
+       "Value #A": "Bloqueos"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": 13,
+   "title": "Bloqueos",
+   "description": "Sitios bloqueados por el proxy y el DNS.",
+   "type": "timeseries",
+   "datasource": {
+    "type": "loki",
+    "uid": "fwpro-loki"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 24,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "fwpro-loki"
+     },
+     "expr": "sum(count_over_time({job=\"fwpro-navigation\", action=~\"deny|blocked\"} [$__interval]))",
+     "legendFormat": "Bloqueos"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "min": 0,
+     "custom": {
+      "lineWidth": 0,
+      "fillOpacity": 90,
+      "showPoints": "never",
+      "spanNulls": 60000,
+      "axisBorderShow": false,
+      "drawStyle": "bars",
+      "barWidthFactor": 0.7
+     },
+     "color": {
+      "mode": "palette-classic"
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Bloqueos"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#338ced"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "legend": {
+     "showLegend": false,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "transformations": []
+  },
+  {
+   "id": 14,
+   "title": "Equipos con más bloqueos",
+   "description": "",
+   "type": "table",
+   "datasource": {
+    "type": "loki",
+    "uid": "fwpro-loki"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 24,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "fwpro-loki"
+     },
+     "expr": "topk(10, sum by (client_ip) (count_over_time({job=\"fwpro-navigation\", action=~\"deny|blocked\"} | json client_ip=\"client_ip\" [$__range])))",
+     "queryType": "instant"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "align": "left"
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Bloqueos"
+      },
+      "properties": [
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "gauge",
+         "mode": "basic",
+         "valueDisplayMode": "text"
+        }
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#338ced"
+        }
+       },
+       {
+        "id": "min",
+        "value": 0
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "showHeader": true,
+    "sortBy": [
+     {
+      "displayName": "Bloqueos",
+      "desc": true
+     }
+    ]
+   },
+   "transformations": [
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true
+      },
+      "indexByName": {
+       "client_ip": 0,
+       "Value #A": 1
+      },
+      "renameByName": {
+       "client_ip": "Equipo",
+       "Value #A": "Bloqueos"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": 15,
+   "title": "Últimas alertas",
+   "description": "",
+   "type": "logs",
+   "datasource": {
+    "type": "loki",
+    "uid": "fwpro-loki"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 32,
+    "w": 24,
+    "h": 10
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "fwpro-loki"
+     },
+     "expr": "{job=\"fwpro-events\", severity=~\"warning|high|critical\"} | json tipo=\"event.type\", texto=\"event.description\", equipo=\"event.metadata.ip\" | line_format \"{{ if eq .severity `critical` }}CRÍTICA{{ else if eq .severity `high` }}ALTA{{ else }}Aviso{{ end }} · {{.texto}}{{ if .equipo }} · {{.equipo}}{{ end }}\"",
+     "maxLines": 100
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+   },
+   "options": {
+    "showTime": true,
+    "sortOrder": "Descending",
+    "wrapLogMessage": true,
+    "enableLogDetails": true,
+    "dedupStrategy": "none"
+   },
+   "transformations": []
+  }
+ ]
+}

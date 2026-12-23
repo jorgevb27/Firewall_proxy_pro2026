@@ -79,6 +79,13 @@ if [[ ! -s $ETC/secrets.key ]]; then
   openssl rand 32 | base64 | tr '+/' '-_' | tr -d '\n' > "$ETC/secrets.key"
   chown root:fwpro "$ETC/secrets.key"; chmod 0640 "$ETC/secrets.key"
 fi
+for app in grafana ntopng; do
+  if [[ ! -s $ETC/$app.password ]]; then
+    log "generating the $app admin password ($ETC/$app.password)"
+    openssl rand -hex 12 | tr -d '\n' > "$ETC/$app.password"
+    chown root:fwpro "$ETC/$app.password"; chmod 0640 "$ETC/$app.password"
+  fi
+done
 if [[ ! -s $ETC/tls/fullchain.pem ]]; then
   log "generating a temporary self-signed TLS certificate (replace it with your own in $ETC/tls/)"
   install -d -m 0750 "$ETC/tls"
@@ -233,6 +240,8 @@ Next steps:
   5. Open https://<this-gateway>/ (replace the self-signed certificate in /etc/fwpro/tls/), configure
      interfaces, WANs and LANs, and apply: the dashboard applies with a 120 s auto-revert.
   Metrics/log history (Prometheus 127.0.0.1:9090, Loki 127.0.0.1:3100) starts with the stack.
+  Grafana: https://<this-gateway>:3000/ user admin, password in $ETC/grafana.password
+  ntopng (optional, see .env): https://<this-gateway>:3001/ user admin, password in $ETC/ntopng.password
 
 The agent is running with no configuration: no rule has been changed yet.
 EOF

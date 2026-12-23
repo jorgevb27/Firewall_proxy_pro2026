@@ -48,6 +48,8 @@ ACCT_DOWN = "acct_down"
 DYN_QUARANTINE = "dyn_quarantine"
 DYN_BLOCK = "dyn_block"
 IOC_BLOCK = "ioc_block"
+HOST_PANEL_PORTS = (3001,)  # ntopng, on the host network: allowed like the management ports, nowhere else
+PANEL_PORTS = (80, 3000)  # published by the web container besides the management ports
 LOG_LIMIT = "limit rate 10/minute burst 20 packets"
 
 
@@ -443,7 +445,7 @@ class NftCompiler:
         w.line("ct state established,related accept")
         w.line("ct state invalid drop")
         w.line('iifname "lo" accept')
-        w.line(f"ip saddr @mgmt_nets tcp dport {_set(str(p) for p in fw.management_ports)} accept comment \"anti-lockout\"")
+        w.line(f"ip saddr @mgmt_nets tcp dport {_set(str(p) for p in sorted({*fw.management_ports, *HOST_PANEL_PORTS}))} accept comment \"anti-lockout\"")
         for rule in ha_input_rules(self.s):  # phase 8: VRRP / conntrackd / peer agent, before any block
             w.line(rule)
         w.line(f"ip saddr @{DYN_BLOCK} counter drop")
@@ -492,8 +494,8 @@ class NftCompiler:
         for iface in fw.container_interfaces:
             w.line(f'iifname "{iface}" accept comment "control plane containers"')
         # Docker publishes the panel with its own DNAT, so it never reaches the input chain: without this
-        # anyone on the WAN side could open it. Port 80 only redirects to the panel.
-        ports = _set(str(p) for p in sorted({80, *fw.management_ports}))
+        # anyone on the WAN side could open it. Port 80 only redirects to it; 3000 is Grafana.
+        ports = _set(str(p) for p in sorted({*PANEL_PORTS, *fw.management_ports}))
         for iface in fw.container_interfaces:
             w.line(f'oifname "{iface}" ct status dnat ip saddr != @mgmt_nets meta l4proto tcp ct original proto-dst {ports} '
                    'counter drop comment "panel: management networks only"')

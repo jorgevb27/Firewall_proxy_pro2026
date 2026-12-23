@@ -62,14 +62,16 @@ def main() -> None:
     sh("ip link set vpanel master br-panel")
     subprocess.run(["nft", "-f", "-"], check=True, text=True, input="""
         table ip docker_like { chain prerouting { type nat hook prerouting priority dstnat; policy accept;
-          fib daddr type local tcp dport { 80, 443, 9443 } dnat to 172.30.0.2
+          fib daddr type local tcp dport { 80, 443, 3000, 9443 } dnat to 172.30.0.2
           }
         }
 """)
-    for port in (80, 443, 9443):
+    for port in (80, 443, 3000, 9443):
         subprocess.Popen(["ip", "netns", "exec", "panel", "python3", "-m", "http.server", str(port)],
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    subprocess.Popen(["python3", "-m", "http.server", "3001"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)  # on the host
     time.sleep(2)
+    expect(opens("outside", "203.0.113.10", 3001), "control: without the ruleset ntopng is open to the WAN side")
     expect(opens("outside", "203.0.113.10", 443), "control: without the ruleset the panel is open to the WAN side")
 
     data = sample_state_dict(version=1)
@@ -77,7 +79,7 @@ def main() -> None:
     data["firewall"] = {**data["firewall"], "management_cidrs": ["192.168.10.0/24"]}
     r = Applier(SubprocessRunner(), StateStore(Path(tempfile.mkdtemp()))).apply(sample_state(**data))
     expect(r.ok, f"applied: {r.error}")
-    for port in (443, 80):
+    for port in (443, 80, 3000, 3001):
         expect(not opens("outside", "203.0.113.10", port), f"port {port} is closed from the WAN side")
         expect(opens("admin", "192.168.10.1", port), f"port {port} is open from the management network")
     expect(opens("admin", "203.0.113.10", 443), "the management network may use the other addresses of the firewall too")

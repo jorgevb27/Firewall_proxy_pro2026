@@ -34,6 +34,7 @@ class StateStore:
         self.state_dir = root / "state"
         self.backup_dir = root / "backups"
         self.keep_backups = keep_backups
+        self._cached: tuple[tuple[int, int, int], DesiredState] | None = None
 
     @property
     def current_path(self) -> Path:
@@ -49,7 +50,20 @@ class StateStore:
         return DesiredState.model_validate_json(path.read_text(encoding="utf-8"))
 
     def current(self) -> DesiredState | None:
-        return self._load(self.current_path)
+        """The applied state. The agent asks for it several times per second and, with large domain lists,
+        parsing it took half a CPU: the (immutable) model is reused until the file is replaced."""
+        try:
+            st = self.current_path.stat()
+        except FileNotFoundError:
+            return None
+        key = (st.st_ino, st.st_mtime_ns, st.st_size)
+        cached = self._cached
+        if cached is None or cached[0] != key:
+            state = self._load(self.current_path)
+            if state is None:
+                return None
+            cached = self._cached = (key, state)
+        return cached[1]
 
     def previous(self) -> DesiredState | None:
         return self._load(self.previous_path)

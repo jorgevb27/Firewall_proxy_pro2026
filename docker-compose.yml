@@ -58,6 +58,7 @@ services:
     depends_on: [api]
     ports:
       - "443:443"
+      - "3000:3000"  # Grafana through nginx (HTTPS); the firewall only lets the management networks in
       - "80:80"
     volumes:
       - /etc/fwpro/tls:/etc/nginx/tls:ro
@@ -98,7 +99,82 @@ services:
       - promtailpos:/var/lib/promtail
     networks: [backend]
 
+  # History of metrics (Prometheus) and logs (Loki). Not published: only through the web container.
+  grafana:
+    image: grafana/grafana:12.4.18
+    restart: unless-stopped
+    mem_limit: 768m
+    cpus: 1.0
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana_password  # first start only
+      GF_SECURITY_COOKIE_SECURE: "true"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_USERS_DEFAULT_LANGUAGE: es-ES
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+      GF_SNAPSHOTS_EXTERNAL_ENABLED: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/fwpro-dashboards/resumen.json
+    group_add:
+      - "${FWPRO_GID}"  # reads /etc/fwpro/grafana.password (0640 root:fwpro)
+    volumes:
+      - ./deploy/observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./deploy/observability/grafana/dashboards:/etc/fwpro-dashboards:ro
+      - grafanadata:/var/lib/grafana
+    secrets:
+      - grafana_password
+    networks: [backend]
+
+  # Live traffic per device (optional): COMPOSE_PROFILES=ntopng in .env. It captures a copy of the LAN
+  # traffic, so it needs the host network: the input chain only lets the management networks reach 3001.
+  ntopng:
+    image: ntop/ntopng@sha256:899f81f48e350fecb57372131482d435f1fdecc64059813b77c8d9f2e0a863eb  # 7.0 stable
+    profiles: [ntopng]
+    restart: unless-stopped
+    depends_on: [ntopng-redis]
+    network_mode: host
+    entrypoint: ["/start.sh"]
+    environment:
+      NTOPNG_INTERFACE: ${NTOPNG_INTERFACE:-}
+      NTOPNG_LOCAL_NETS: ${NTOPNG_LOCAL_NETS:-}
+    cap_drop: [ALL]
+    cap_add: [NET_RAW, SETUID, SETGID, CHOWN, DAC_OVERRIDE]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 1536m
+    cpus: 1.0
+    cpu_shares: 256  # the firewall, the proxy and the IDS go first
+    tmpfs:
+      - /usr/share/ntopng/httpdocs/ssl:mode=0755
+    volumes:
+      - ./deploy/ntopng/start.sh:/start.sh:ro
+      - /etc/fwpro/tls:/tls:ro
+      - ntopngdata:/var/lib/ntopng
+      - ntopngredis:/run/redis
+    secrets:
+      - ntopng_password
+
+  ntopng-redis:
+    image: redis:7-alpine
+    profiles: [ntopng]
+    restart: unless-stopped
+    network_mode: none  # only through the unix socket shared with ntopng
+    user: "999:1000"
+    command: ["redis-server", "--port", "0", "--unixsocket", "/data/redis.sock", "--unixsocketperm", "777", "--save", "300", "1", "--maxmemory", "200mb"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    volumes:
+      - ntopngredis:/data
+
 secrets:
+  ntopng_password:
+    file: /etc/fwpro/ntopng.password
+  grafana_password:
+    file: /etc/fwpro/grafana.password
   agent_token:
     file: /etc/fwpro/agent.token
   metrics_token:
@@ -111,6 +187,9 @@ volumes:
   promdata:
   lokidata:
   promtailpos:
+  grafanadata:
+  ntopngdata:
+  ntopngredis:
 
 networks:
   backend:

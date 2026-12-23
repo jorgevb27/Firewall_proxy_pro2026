@@ -11,4 +11,4 @@ FROM nginx:1.27-alpine
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY proxy_params.inc /etc/nginx/conf.d/proxy_params.inc
 COPY --from=build /app/out /usr/share/nginx/html
-EXPOSE 80 443
+EXPOSE 80 443 3000
