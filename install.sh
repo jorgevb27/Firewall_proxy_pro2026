@@ -176,6 +176,8 @@ log "installing ClamAV (antivirus engine for the Secure File Gateway)"
 apt-get install -y -q clamav-daemon clamav-freshclam || warn "ClamAV not installed: antivirus unavailable"
 # freshclam downloads the signatures (~200 MB the first time); clamd starts once they exist.
 systemctl enable clamav-freshclam.service 2>/dev/null || true
+# ClamAV >= 1.5 hides its version, and with it the age of the signatures shown in the dashboard.
+[ -f /etc/clamav/clamd.conf ] && sed -i 's/^EnableVersionCommand .*/EnableVersionCommand yes/' /etc/clamav/clamd.conf
 install -d -m 0750 -o proxy -g proxy /var/lib/squid 2>/dev/null || true
 
 log "preparing Squid and Unbound (fwpro manages their configuration; disabled until enabled in the dashboard)"

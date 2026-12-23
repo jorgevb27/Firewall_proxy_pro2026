@@ -7,6 +7,8 @@ import hmac
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, status
 from pydantic import BaseModel, Field
 
+from fwpro.agent import nettools
+from fwpro.agent.cards import card_states, detect
 from fwpro.agent.service import AgentService
 from fwpro.core.events import Severity
 from fwpro.dhcp.dnsmasq import DHCP_UNIT, LEASES, parse_leases
@@ -35,6 +37,15 @@ class ReleaseRequest(BaseModel):
     kind: str = Field(pattern="^(isolated|blocked)$")
     ip: str = Field(pattern=r"^\d{1,3}(\.\d{1,3}){3}$")
     user: str | None = Field(default=None, max_length=64)
+
+
+class NetToolRequest(BaseModel):
+    interface: str | None = Field(default=None, pattern=nettools.IFACE_PATTERN)
+
+
+class PingRequest(NetToolRequest):
+    host: str = Field(pattern=nettools.HOST_PATTERN)
+    count: int = Field(default=5, ge=1, le=10)
 
 
 def create_agent_app(service: AgentService, token: str) -> FastAPI:
@@ -97,7 +108,28 @@ def create_agent_app(service: AgentService, token: str) -> FastAPI:
     def interfaces() -> list[dict]:
         # Read live: the metrics sampler is idle until a first configuration is applied, and this
         # list is needed precisely to create that first configuration.
-        return [{"name": n, "up": i.oper_up} for n, i in sorted(read_interfaces(service.runner).items())]
+        states = card_states(service.runner)
+        return [{"name": n, "up": i.oper_up, "state": states.get(n)} for n, i in sorted(read_interfaces(service.runner).items())]
+
+    @app.post("/interfaces/detect")
+    def detect_interfaces() -> list[dict]:
+        detect(service.runner)
+        return interfaces()
+
+    @app.post("/nettools/connection")
+    def nettools_connection(req: NetToolRequest) -> dict:
+        return nettools.connection_test(service.runner, req.interface)
+
+    @app.post("/nettools/ping")
+    def nettools_ping(req: PingRequest) -> dict:
+        return nettools.ping(service.runner, req.host, req.interface, req.count)
+
+    @app.post("/nettools/speed")
+    def nettools_speed(req: NetToolRequest) -> dict:
+        try:
+            return nettools.speed_test(service.runner, req.interface)
+        except nettools.Busy as exc:
+            raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
 
     @app.get("/dhcp/leases")
     def dhcp_leases() -> dict:

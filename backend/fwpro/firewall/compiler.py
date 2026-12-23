@@ -491,6 +491,12 @@ class NftCompiler:
         w.line("ct state invalid drop")
         for iface in fw.container_interfaces:
             w.line(f'iifname "{iface}" accept comment "control plane containers"')
+        # Docker publishes the panel with its own DNAT, so it never reaches the input chain: without this
+        # anyone on the WAN side could open it. Port 80 only redirects to the panel.
+        ports = _set(str(p) for p in sorted({80, *fw.management_ports}))
+        for iface in fw.container_interfaces:
+            w.line(f'oifname "{iface}" ct status dnat ip saddr != @mgmt_nets meta l4proto tcp ct original proto-dst {ports} '
+                   'counter drop comment "panel: management networks only"')
         if internal:
             if self.use_mac:
                 w.line(f"{internal} ether saddr @blocked_mac counter drop")

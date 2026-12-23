@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AntivirusSettings } from "@/components/AntivirusSettings";
 import { Status, StatusBadge } from "@/components/charts";
 import { Shell } from "@/components/Shell";
 import { api, API_BASE, ApiError, getToken } from "@/lib/api";
@@ -104,6 +105,8 @@ function Antivirus() {
             : <div className="stat-foot">Sin inspección TLS las descargas HTTPS no son inspeccionables.</div>}
         </div>
       </section>
+
+      <AntivirusSettings />
 
       <section className="panel">
         <h2>Analizar archivo</h2>

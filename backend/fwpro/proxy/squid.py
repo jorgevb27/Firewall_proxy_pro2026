@@ -70,6 +70,17 @@ def rule_domains(state: DesiredState, rule: ProxyRule) -> list[str]:
     return minimal_domains(domains)
 
 
+def resolvers(state: DesiredState) -> list[str]:
+    """Name servers for Squid, never the host's /etc/resolv.conf: systemd-resolved ties its servers to
+    a card, and stops answering when Internet moves to another one. Besides, Squid rejects (409) an
+    intercepted HTTPS connection whose address is not among those it resolves for the same name, so it
+    must share the resolver, and its cache, with the clients."""
+    if state.dns.enabled:
+        return ["127.0.0.1"]
+    servers = state.dns.upstream or [ip for w in state.wans if w.enabled for ip in w.dns]
+    return [str(ip) for ip in servers] or ["1.1.1.1", "8.8.8.8"]
+
+
 def _time_acl(s: Schedule) -> str:
     days = "".join(_DAY_LETTERS[d] for d in Weekday if d in s.days)
     return f"time {days} {s.start}-{s.end}"
@@ -131,6 +142,7 @@ def render_squid(state: DesiredState, runtime: WanRuntime | None = None, *, conf
         "maximum_object_size_in_memory 1 MB",
         "forwarded_for delete",
         "httpd_suppress_version_string on",
+        "dns_nameservers " + " ".join(resolvers(state)),
         f"logformat fwpro {LOGFORMAT}",
         f"access_log stdio:{access_log} fwpro",
         "",

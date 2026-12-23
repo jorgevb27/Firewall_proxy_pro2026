@@ -62,6 +62,12 @@ def test_manual_wan_address(image):
     assert "ALL WAN ADDRESS SCENARIOS PASSED" in res.stdout
 
 
+def test_panel_only_from_management_networks(image):
+    res = _run(image, "panel_access_scenario.py", privileged=True)
+    assert res.returncode == 0, res.stdout + res.stderr
+    assert "ALL PANEL ACCESS SCENARIOS PASSED" in res.stdout
+
+
 def test_real_traffic_metrics(image):
     # privileged only to create a network namespace inside the (throwaway) container
     res = _run(image, "monitoring_scenario.py", privileged=True)

@@ -171,4 +171,4 @@ def test_agent_lists_interfaces_before_any_configuration():
     client = TestClient(create_agent_app(SimpleNamespace(runner=runner), "t" * 40))
     assert client.get("/interfaces").status_code == 401
     r = client.get("/interfaces", headers={"Authorization": "Bearer " + "t" * 40})
-    assert r.json() == [{"name": "enp1s0", "up": False}, {"name": "enp2s0", "up": True}]
+    assert r.json() == [{"name": "enp1s0", "up": False, "state": None}, {"name": "enp2s0", "up": True, "state": None}]

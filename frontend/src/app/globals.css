@@ -104,6 +104,9 @@ td.primary { color: var(--text-primary); }
 .btn:hover { border-color: var(--accent); }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
 .btn.danger { border-color: rgba(208, 59, 59, 0.6); color: #f07070; }
+.spin { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation: none; opacity: 0.5; } }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 input, select { background: var(--panel-2); border: 1px solid var(--border); color: var(--text-primary); border-radius: 8px; padding: 7px 10px; font: inherit; }
 .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }

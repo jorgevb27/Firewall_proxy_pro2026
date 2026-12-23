@@ -32,7 +32,7 @@ def agent():
 @pytest.fixture
 def settings():
     return Settings(database_url="sqlite://", jwt_secret=SecretStr("x" * 48), agent_event_poll_s=0, monitor_poll_s=0,
-                    notify_tick_s=0, login_max_failures=3)
+                    notify_tick_s=0, feed_tick_s=0, login_max_failures=3)
 
 
 @pytest.fixture

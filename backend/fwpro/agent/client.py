@@ -10,6 +10,10 @@ import httpx
 from fwpro.state.models import DesiredState
 
 
+# Suricata reads tens of thousands of rules twice when the IDS changes: once to validate, once to start.
+APPLY_TIMEOUT = 280.0
+
+
 class AgentUnavailable(RuntimeError):
     pass
 
@@ -51,13 +55,13 @@ class AgentClient:
 
     def apply(self, state: DesiredState, *, confirm_timeout_s: int | None = None, force: bool = False) -> dict:
         body = {"state": state.model_dump(mode="json"), "confirm_timeout_s": confirm_timeout_s, "force": force}
-        return self._call("POST", "/apply", json=body)
+        return self._call("POST", "/apply", json=body, timeout=APPLY_TIMEOUT)
 
     def confirm(self) -> dict:
         return self._call("POST", "/confirm")
 
     def rollback(self) -> dict:
-        return self._call("POST", "/rollback")
+        return self._call("POST", "/rollback", timeout=APPLY_TIMEOUT)
 
     def wans(self) -> list[dict]:
         return self._call("GET", "/wans")
@@ -76,6 +80,12 @@ class AgentClient:
 
     def interfaces(self) -> list[dict]:
         return self._call("GET", "/interfaces")
+
+    def detect_interfaces(self) -> list[dict]:
+        return self._call("POST", "/interfaces/detect")
+
+    def nettool(self, tool: str, body: dict) -> dict:
+        return self._call("POST", f"/nettools/{tool}", json=body)
 
     def dhcp_leases(self) -> dict:
         return self._call("GET", "/dhcp/leases")

@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { StatusBadge } from "@/components/charts";
+import { NetTools } from "@/components/NetTools";
+import { type Nic, NicSelect } from "@/components/NicSelect";
 import { configChanged } from "@/components/PendingBar";
 import { Shell } from "@/components/Shell";
 import { api } from "@/lib/api";
 import { cidrRange, errText, overlaps, toIp, toList } from "@/lib/forms";
 
-type Nic = { name: string; up: boolean };
 type Iface = { id: number; name: string; role: string; description: string };
 type Wan = { id: number; name: string; interface: string; gateway: string; address: string | null; manage_address: boolean; enabled: boolean } & Record<string, unknown>;
 type Lan = { id: number; name: string; interface: string; network: string; gateway: string } & Record<string, unknown>;
@@ -38,6 +39,7 @@ function Setup() {
   const [preview, setPreview] = useState<Preview | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [detecting, setDetecting] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -52,6 +54,17 @@ function Setup() {
     api<Device[]>("/api/devices?status=authorized").then((d) => setAuthorized(d.length)).catch(() => {});
   }, []);
   useEffect(() => { void load(); }, [load]);
+
+  const detect = async () => {
+    setDetecting(true);
+    try {
+      setNics(await api<Nic[]>("/api/system/interfaces/detect", { method: "POST" }));
+    } catch (e) {
+      setMsg(`No se pudieron actualizar las tarjetas: ${errText(e)}`);
+    } finally {
+      setDetecting(false);
+    }
+  };
 
   const run = async (fn: () => Promise<string>) => {
     setBusy(true);
@@ -170,13 +183,6 @@ function Setup() {
     { ok: wans.length > 0, label: "Internet (WAN)" }, { ok: lans.length > 0, label: "Red interna (LAN)" },
     { ok: authorized > 0, label: "Equipos autorizados" },
   ];
-  const nicOptions = (current: string) => (
-    <>
-      <option value="">Elige una tarjeta…</option>
-      {nics.map((n) => <option key={n.name} value={n.name}>{n.name} · {n.up ? "conectada" : "apagada o sin cable"}</option>)}
-      {current && !nics.some((n) => n.name === current) && <option value={current}>{current}</option>}
-    </>
-  );
 
   return (
     <>
@@ -192,7 +198,7 @@ function Setup() {
         <form onSubmit={saveWan}>
           <div className="grid cols-4">
             <label className="field">Nombre<input value={wan.name} onChange={(e) => setWan({ ...wan, name: e.target.value })} pattern="[A-Za-z0-9][A-Za-z0-9_\-]{0,31}" title="Letras, números, - y _ (sin espacios)" required /></label>
-            <label className="field">Tarjeta conectada al router<select value={wan.interface} onChange={(e) => setWan({ ...wan, interface: e.target.value })} required>{nicOptions(wan.interface)}</select></label>
+            <NicSelect label="Tarjeta conectada al router" required value={wan.interface} nics={nics} onChange={(v) => setWan({ ...wan, interface: v })} onRefresh={detect} refreshing={detecting} />
             <label className="field">Cómo tiene la IP<select value={wan.manual ? "manual" : "system"} onChange={(e) => setWan({ ...wan, manual: e.target.value === "manual" })}>
               <option value="manual">IP manual: la pone este panel</option><option value="system">La que ya tiene en Ubuntu (DHCP o fija)</option></select></label>
             <label className="field">{wan.manual ? "IP manual de esta tarjeta" : "IP actual (vacío si es DHCP)"}<input required={wan.manual} value={wan.address} placeholder="192.168.1.2/24" onChange={(e) => setWan({ ...wan, address: e.target.value })} /></label>
@@ -219,12 +225,14 @@ function Setup() {
         </table></div>
       </section>
 
+      <NetTools nics={nics} onRefresh={detect} refreshing={detecting} />
+
       <section className="panel">
         <h2>2. Red interna (LAN)</h2>
         <form onSubmit={saveLan}>
           <div className="grid cols-3">
             <label className="field">Nombre<input value={lan.name} onChange={(e) => setLan({ ...lan, name: e.target.value })} pattern="[A-Za-z0-9][A-Za-z0-9_\-]{0,31}" title="Letras, números, - y _ (sin espacios)" required /></label>
-            <label className="field">Tarjeta conectada al switch<select value={lan.interface} onChange={(e) => setLan({ ...lan, interface: e.target.value })} required>{nicOptions(lan.interface)}</select></label>
+            <NicSelect label="Tarjeta conectada al switch" required value={lan.interface} nics={nics} onChange={(v) => setLan({ ...lan, interface: v })} onRefresh={detect} refreshing={detecting} />
             <label className="field">IP del firewall en esta red<input value={lan.address} placeholder="192.168.10.1/24" onChange={(e) => setLan({ ...lan, address: e.target.value })} required /></label>
           </div>
           <div className="row">

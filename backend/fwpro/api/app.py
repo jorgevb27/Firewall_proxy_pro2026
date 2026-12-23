@@ -30,6 +30,7 @@ from fwpro.security import policy
 from fwpro.monitoring.overview import build_overview
 from fwpro.database.session import make_engine, make_session_factory
 from fwpro.monitoring.events import db_subscriber, sync_agent_events
+from fwpro.navigation.feeds import FeedUpdater
 from fwpro.notifications.service import Notifier
 from fwpro.reports.service import ReportScheduler
 from fwpro.ha.sync import PeerSync
@@ -71,6 +72,14 @@ def _notify_ticker(ctx: AppContext, stop: threading.Event) -> None:
 def _ha_sync_loop(ctx: AppContext, stop: threading.Event) -> None:
     while not stop.wait(ctx.settings.ha_sync_s):
         ctx.peer_sync.tick()
+
+
+def _feed_loop(updater: FeedUpdater, every_s: float, stop: threading.Event) -> None:
+    while not stop.wait(every_s):
+        try:
+            updater.tick()
+        except Exception:  # noqa: BLE001
+            log.exception("domain list update failed")
 
 
 def _peer_client(settings: Settings) -> AgentClient | None:
@@ -144,6 +153,9 @@ def create_app(
             threading.Thread(target=_monitor_poller, args=(context, stop), name="monitor", daemon=True).start()
         if settings.peer_agent_url and settings.ha_sync_s > 0:
             threading.Thread(target=_ha_sync_loop, args=(context, stop), name="ha-sync", daemon=True).start()
+        if settings.feed_tick_s > 0:
+            updater = FeedUpdater(session_factory, agent, bus.publish)
+            threading.Thread(target=_feed_loop, args=(updater, settings.feed_tick_s, stop), name="domain-feeds", daemon=True).start()
         if settings.notify_tick_s > 0:
             threading.Thread(target=context.notifier.run_worker, args=(stop,), name="notify-worker", daemon=True).start()
             threading.Thread(target=_notify_ticker, args=(context, stop), name="notify-tick", daemon=True).start()

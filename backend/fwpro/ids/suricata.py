@@ -187,4 +187,7 @@ def render_dropin(state: DesiredState) -> str:
         "[Service]\n"
         "ExecStart=\n"
         f"ExecStart=/usr/bin/suricata -D -c {CONF} --pidfile /run/suricata.pid {capture}\n"
+        # The packaged reload talks to a control socket that is elsewhere: new rules were never loaded.
+        "ExecReload=\n"
+        "ExecReload=/bin/kill -USR2 $MAINPID\n"
     )

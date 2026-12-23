@@ -6,6 +6,7 @@ import argparse
 import logging
 import os
 import signal
+import socket
 import sys
 import threading
 from pathlib import Path
@@ -42,6 +43,22 @@ def _peer_server(service: AgentService, log_level: str):  # noqa: ANN202 - uvico
     return server
 
 
+def bind_socket(path: Path) -> socket.socket:
+    """Listening unix socket that only root and the fwpro group (the API) may use.
+
+    The umask is process-wide, so it is changed only while binding: left in place, every directory the
+    agent creates later would lack the x bit, and it could not write its own backups inside them."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.unlink(missing_ok=True)
+    sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    old_umask = os.umask(0o117)
+    try:
+        sock.bind(str(path))
+    finally:
+        os.umask(old_umask)
+    return sock
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="fwpro-agent")
     parser.add_argument("--state-dir", default=os.environ.get("FWPRO_AGENT_STATE_DIR", "/var/lib/fwpro"))
@@ -69,10 +86,8 @@ def main(argv: list[str] | None = None) -> None:
 
     import uvicorn
 
-    sock = Path(args.socket)
-    sock.parent.mkdir(parents=True, exist_ok=True)
-    sock.unlink(missing_ok=True)
-    config = uvicorn.Config(create_agent_app(service, _read_token()), uds=str(sock), log_level=args.log_level.lower())
+    sock = bind_socket(Path(args.socket))
+    config = uvicorn.Config(create_agent_app(service, _read_token()), log_level=args.log_level.lower())
     server = uvicorn.Server(config)
 
     peer = _peer_server(service, args.log_level.lower())
@@ -84,12 +99,9 @@ def main(argv: list[str] | None = None) -> None:
             peer.should_exit = True
 
     signal.signal(signal.SIGTERM, _shutdown)
-    # Only root and the fwpro group (the API) may talk to the agent.
-    old_umask = os.umask(0o117)
     try:
-        server.run()
+        server.run(sockets=[sock])
     finally:
-        os.umask(old_umask)
         service.stop()
 
 

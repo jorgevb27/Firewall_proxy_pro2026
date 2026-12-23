@@ -269,7 +269,8 @@ class SecurityEngine:
             pass
         self.rules.last_success, self.rules.error = self.clock(), None
         self._save_status()
-        self.runner.run(["systemctl", "reload", "suricata.service"], timeout=120)
+        if not self.runner.run(["systemctl", "reload", "suricata.service"], timeout=120).ok:
+            self.runner.run(["systemctl", "restart", "suricata.service"], timeout=180)  # downloaded rules must be the ones in use
         self._emit("ids.rules_updated", f"Firmas IDS actualizadas ({self.rules.rule_count} reglas)", Severity.INFO,
                    rules=self.rules.rule_count, sha256=self.rules.rules_sha256)
         return True

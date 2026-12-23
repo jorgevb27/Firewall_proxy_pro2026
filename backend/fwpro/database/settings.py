@@ -21,6 +21,7 @@ SECURITY = "security"
 ANTIVIRUS = "antivirus"
 RANSOMWARE = "ransomware"
 SANDBOX = "sandbox"
+DOMAIN_FEEDS = "domain_feeds"  # list name -> source URL and result of the last update
 AGENT_EVENT_CURSOR = "agent_event_cursor"
 NOTIFICATIONS = "notifications"  # AntiSpamPolicy
 REPORT_SCHEDULES = "report_schedules"

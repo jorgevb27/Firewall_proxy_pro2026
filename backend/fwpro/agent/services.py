@@ -192,6 +192,8 @@ class ServiceManager:
             return
         if spec.prepare:
             spec.prepare(self)
+        if self._installed(spec):
+            return
         stage = tempfile.mkdtemp(prefix=f"fwpro-{spec.name}-")
         try:
             for path, content in spec.render(stage).items():
@@ -202,6 +204,12 @@ class ServiceManager:
                 raise ServiceError(f"{spec.name}: {(res.stderr or res.stdout).strip()[-1500:]}")
         finally:
             shutil.rmtree(stage, ignore_errors=True)
+
+    def _installed(self, spec: ServiceSpec) -> bool:
+        """Exactly this configuration is already on disk, so it was validated when it was installed.
+        Checking again would delay the firewall at boot: Suricata alone needs about 30 s to read its rules."""
+        files = {self._real(p): c for p, c in spec.render("").items()}
+        return bool(files) and all(p.exists() and p.read_text(encoding="utf-8") == c for p, c in files.items())
 
     def install(self, spec: ServiceSpec) -> bool:
         """Write the rendered files. Returns True if anything changed on disk."""

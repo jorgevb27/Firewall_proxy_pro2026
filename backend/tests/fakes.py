@@ -135,6 +135,10 @@ class FakeAgentClient:
         self.event_records: list[dict] = []
         self.confirmed = False
 
+    def nettool(self, tool: str, body: dict) -> dict:
+        self.nettools = [*getattr(self, "nettools", []), (tool, body)]
+        return {"ok": True}
+
     def status(self) -> dict:
         return {"version": self.applied[-1].version if self.applied else None}
 

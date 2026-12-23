@@ -36,6 +36,7 @@ class Settings(BaseSettings):
     # phase 7: notification credentials at rest, history sources for reports
     secrets_key: SecretStr = Field(default=SecretStr(""))
     secrets_key_file: Path | None = None
+    feed_tick_s: float = 120.0  # how often to look for domain lists due for their daily update; 0 disables
     notify_tick_s: float = 15.0  # anti-spam summaries, digests and scheduled reports; 0 disables the threads
     prometheus_url: str = ""  # e.g. http://prometheus:9090 - traffic and WAN availability in reports
     loki_url: str = ""  # e.g. http://loki:3100 - navigation history in reports

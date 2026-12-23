@@ -91,6 +91,8 @@ class ClamAVEngine:
             raw = self._command(b"VERSION")
         except OSError as exc:
             return {"engine": "clamav", "available": False, "error": str(exc)}
+        if "UNAVAILABLE" in raw:  # ClamAV >= 1.5 hides it unless clamd.conf says EnableVersionCommand yes
+            return {"engine": "clamav", "available": True, "version": "ClamAV", "db_version": None, "db_date": None}
         parts = raw.split("/")
         return {"engine": "clamav", "available": True, "version": parts[0],
                 "db_version": parts[1] if len(parts) > 1 else None, "db_date": parts[2] if len(parts) > 2 else None}

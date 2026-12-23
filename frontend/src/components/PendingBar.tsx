@@ -38,6 +38,12 @@ export function trackApply(version: number): void {
   window.dispatchEvent(new Event("fwpro:awaiting"));
 }
 
+/** The most common first-time error, said as the step that is missing. */
+const explain = (error: string) => error.replace(
+  "no LAN/MGMT/DMZ interface defined: management access would be impossible",
+  "falta la red interna (LAN). Añádela en Configurar red, apartado 2, aunque su tarjeta todavía no tenga cable, y vuelve a aplicar",
+);
+
 export function PendingBar() {
   const [status, setStatus] = useState<Status | null>(null);
   const [awaiting, setAwaiting] = useState<Awaiting | null>(null);
@@ -88,7 +94,7 @@ export function PendingBar() {
       else setMessage(`La versión ${v.version} no se aplicó: ${v.result?.error ?? v.status}`);
     } catch (e) {
       const detail = e instanceof ApiError ? (e.detail as { errors?: string[] })?.errors?.join("; ") ?? e.message : String(e);
-      setMessage(`No se pudo aplicar: ${detail}`);
+      setMessage(`No se pudo aplicar: ${explain(detail)}`);
     } finally {
       setBusy(false);
       configChanged();  // refreshes this bar and any screen that shows what is running

@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from fwpro.agent.api import NetToolRequest, PingRequest
 from fwpro.agent.client import AgentUnavailable
 from fwpro.api.deps import AppContext, client_ip, ctx, get_session, require
 from fwpro.audit import service as audit
@@ -55,14 +56,57 @@ def _safe(fn) -> dict:  # noqa: ANN001
 VIRTUAL_IFACES = ("lo", "veth", "br-", "docker", "ifb", "virbr", "tun", "tap")
 
 
-@router.get("/interfaces")
-def system_interfaces(_: User = Depends(require("network:read")), c: AppContext = Depends(ctx)) -> list[dict]:
-    """Network cards of the gateway (from the agent), so the dashboard can offer them in a list."""
+def _cards(call) -> list[dict]:  # noqa: ANN001
     try:
-        found = c.agent.interfaces()
+        found = call()
     except AgentUnavailable as exc:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(exc)) from exc
     return [i for i in found if not i["name"].startswith(VIRTUAL_IFACES)]
+
+
+@router.get("/interfaces")
+def system_interfaces(_: User = Depends(require("network:read")), c: AppContext = Depends(ctx)) -> list[dict]:
+    """Network cards of the gateway (from the agent), so the dashboard can offer them in a list."""
+    return _cards(c.agent.interfaces)
+
+
+@router.post("/interfaces/detect")
+def detect_interfaces(_: User = Depends(require("network:write")), c: AppContext = Depends(ctx)) -> list[dict]:
+    """Same list after looking for cables, which powers on for a moment the cards that are off."""
+    return _cards(c.agent.detect_interfaces)
+
+
+def _nettool(tool: str, body: NetToolRequest, request: Request, user: User, session: Session, c: AppContext) -> dict:
+    """Tests run by the agent. Audited: they send traffic from the gateway to a host the user chooses."""
+    params = body.model_dump(mode="json")
+    try:
+        result = c.agent.nettool(tool, params)
+    except AgentUnavailable as exc:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
+    audit.record(session, username=user.username, source_ip=client_ip(request), action=f"nettools.{tool}",
+                 target=str(params.get("host") or body.interface or "auto"), result="success" if result.get("ok") else "failure")
+    session.commit()
+    return result
+
+
+@router.post("/nettools/connection")
+def connection_test(body: NetToolRequest, request: Request, user: User = Depends(require("network:write")),
+                    session: Session = Depends(get_session), c: AppContext = Depends(ctx)) -> dict:
+    return _nettool("connection", body, request, user, session, c)
+
+
+@router.post("/nettools/speed")
+def speed_test(body: NetToolRequest, request: Request, user: User = Depends(require("network:write")),
+               session: Session = Depends(get_session), c: AppContext = Depends(ctx)) -> dict:
+    return _nettool("speed", body, request, user, session, c)
+
+
+@router.post("/nettools/ping")
+def ping_host(body: PingRequest, request: Request, user: User = Depends(require("network:write")),
+              session: Session = Depends(get_session), c: AppContext = Depends(ctx)) -> dict:
+    return _nettool("ping", body, request, user, session, c)
 
 
 @router.get("/ha")

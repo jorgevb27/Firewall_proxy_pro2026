@@ -14,7 +14,9 @@ from fwpro.api.deps import client_ip, get_agent, get_session, require
 from fwpro.applications.catalog import BUILTIN
 from fwpro.audit import service as audit
 from fwpro.database.models import ApplicationRow, Device, DomainListRow, User
-from fwpro.state.models import DomainList, normalize_domain
+from fwpro.navigation import feeds
+from fwpro.navigation.feeds import parse_domain_text
+from fwpro.state.models import DomainList
 
 router = APIRouter(tags=["navigation"])
 
@@ -94,22 +96,10 @@ class ImportRequest(BaseModel):
     mode: str = Field(default="append", pattern="^(append|replace)$")
 
 
-def parse_domain_text(text: str) -> tuple[list[str], int]:
-    """Accept one domain per line, `#` comments, hosts-file lines (`0.0.0.0 ads.example`) and
-    adblock-style `||domain^`. Returns (valid domains, number of rejected lines)."""
-    domains, rejected = [], 0
-    for raw in text.splitlines():
-        line = raw.split("#", 1)[0].strip()
-        if not line:
-            continue
-        token = line.split()[-1]
-        if token.startswith("||"):
-            token = token[2:].rstrip("^")
-        try:
-            domains.append(normalize_domain(token))
-        except ValueError:
-            rejected += 1
-    return list(dict.fromkeys(domains)), rejected
+@router.get("/api/domain-lists/feeds")
+def domain_feeds(_: User = Depends(require("firewall:read")), session: Session = Depends(get_session)) -> dict[str, dict]:
+    """Lists refreshed daily from a public source, with the result of the last update."""
+    return feeds.load(session)
 
 
 @router.post("/api/domain-lists/{list_id}/import")
